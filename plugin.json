@@ -3037,17 +3037,10 @@
         "label": "Elevation",
         "layout": "small",
         "items": [
-          {
-            "menu": "Model",
-            "icon": "relief",
-            "help": "The 1 m elevation model of the area, as GeoTIFF or ASCII grid.",
-            "items": [
-              "dem",
-              "dem-evr",
-              "dem-nmpt",
-              "dem-style"
-            ]
-          }
+          "dem",
+          "dem-evr",
+          "dem-nmpt",
+          "dem-style"
         ]
       },
       {
@@ -3128,7 +3121,6 @@
       "Map": "Mapa",
       "Maritime zones, road and rail statistics, historic monuments and the rest.": "Strefy morskie, statystyki dróg i kolei, zabytki oraz pozostałe dane.",
       "Measured when the panel opens.": "Mierzone przy otwarciu panelu.",
-      "Model": "Model",
       "Moves the rectangle drawn on the map into the area layer and removes the layer it was drawn in. A download and the elevation model use it.": "Przenosi prostokąt narysowany na mapie do warstwy obszaru i usuwa warstwę, w której go narysowano. Używa go pobieranie i model wysokości.",
       "Offices and courts": "Urzędy i sądy",
       "Open the panel to read the view.": "Otwórz panel, aby odczytać widok.",
@@ -3163,7 +3155,6 @@
       "Surface\nNMPT": "Pokrycie\nNMPT",
       "Terrain\nEVRF2007": "Teren\nEVRF2007",
       "Terrain\nKRON86": "Teren\nKRON86",
-      "The 1 m elevation model of the area, as GeoTIFF or ASCII grid.": "Model wysokości 1 m dla obszaru, jako GeoTIFF albo siatka ASCII.",
       "The GUGiK feature type to download.": "Typ obiektów GUGiK do pobrania.",
       "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time.": "Odpowiedzi są trzymane 7 dni, więc powtórne pobranie nic nie kosztuje. Zaznacz, aby następnym razem pobrać świeże dane.",
       "The layer whose extent is downloaded. Make one with Area from view, or point at a layer of your own; a selection on it narrows the download.": "Warstwa, której zasięg jest pobierany. Naciśnij przycisk Obszar z widoku, aby ją utworzyć, albo wskaż własną warstwę; zaznaczenie na niej zawęża pobieranie.",

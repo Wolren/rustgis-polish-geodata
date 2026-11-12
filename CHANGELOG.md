@@ -16,6 +16,7 @@
 
 ### Changed
 
+- The three model buttons sit on the ribbon in the Elevation group; the Model menu is gone.
 - The panel's size limit and its standing Download even if large tick are one Confirm above (MB)
   slider, asking at 100 MB by default.
 
