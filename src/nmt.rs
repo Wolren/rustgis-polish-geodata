@@ -462,12 +462,7 @@ fn choose(list: &[Value], areas: &[&str]) -> Option<(String, bool)> {
                 .map(|name| areas.contains(&name.as_str()))
                 .unwrap_or(false)
     });
-    if let Some(layer) = drawn {
-        return name_of(layer).map(|name| (name, false));
-    }
-    list.iter()
-        .find(|layer| vector(layer) && active(layer))
-        .and_then(|layer| name_of(layer).map(|name| (name, false)))
+    drawn.and_then(|layer| name_of(layer).map(|name| (name, false)))
 }
 
 /// The area's extent in degrees and in PL-1992 metres, taken from every vertex.
@@ -740,8 +735,8 @@ mod tests {
     #[test]
     fn a_selection_on_another_layer_is_ignored() {
         let list = [layer("a", true, 0, 100), layer("b", false, 9, 100)];
-        // The active layer, not a selection the user cannot see.
-        assert_eq!(choose(&list, &[]), Some(("a".to_string(), false)));
+        // A hidden selection is not an area; a bare active layer is not one either.
+        assert_eq!(choose(&list, &[]), None);
     }
 
     #[test]
@@ -757,11 +752,14 @@ mod tests {
     }
 
     #[test]
-    fn the_active_layer_alone_is_the_area() {
+    fn a_bare_active_layer_is_not_an_area() {
         let list = [layer("a", false, 0, 4), layer("b", true, 0, 6)];
+        assert_eq!(choose(&list, &["Area to download"]), None);
+        // A selection on it still counts.
+        let with_selection = [layer("a", false, 0, 4), layer("b", true, 2, 6)];
         assert_eq!(
-            choose(&list, &["Area to download"]),
-            Some(("b".to_string(), false))
+            choose(&with_selection, &["Area to download"]),
+            Some(("b".to_string(), true))
         );
     }
 

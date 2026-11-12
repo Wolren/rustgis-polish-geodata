@@ -89,14 +89,51 @@
       "label": "Parcels from\nthe county",
       "icon": "polygon_layer",
       "help": "Adds the county's own EGiB as vector parcels and buildings for the area: ULDK names the county, the register gives its WFS, and one bounded request per type lands as a layer.",
-      "params": "{\"obszar\": \"area layer (optional)\", \"typy\": \"dzialki,budynki (optional)\"}"
+      "params": "{\"obszar\": \"area layer (optional)\", \"typy\": \"dzialki,budynki (optional)\"}",
+      "form": [
+        {
+          "name": "obszar",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "typy",
+          "label": "Types",
+          "kind": "text",
+          "default": "dzialki,budynki",
+          "help": "dzialki, budynki, or both, comma separated."
+        }
+      ]
     },
     {
       "id": "rejestr-pobierz",
       "label": "Download\nfrom the register",
       "icon": "table",
       "help": "Reads a WFS the register lists: one bounded, paged GetFeature per feature type, as one layer. Name the register id and optionally the types.",
-      "params": "{\"usluga\": \"<register id>\", \"typy\": \"dzialki,budynki (optional)\", \"obszar\": \"area layer (optional)\"}"
+      "params": "{\"usluga\": \"<register id>\", \"typy\": \"dzialki,budynki (optional)\", \"obszar\": \"area layer (optional)\"}",
+      "form": [
+        {
+          "name": "usluga",
+          "label": "Register id",
+          "kind": "text",
+          "required": true,
+          "help": "The register id of the WFS, as the register lists it."
+        },
+        {
+          "name": "typy",
+          "label": "Types",
+          "kind": "text",
+          "default": "dzialki,budynki",
+          "help": "dzialki, budynki, or both, comma separated."
+        },
+        {
+          "name": "obszar",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        }
+      ]
     },
     {
       "id": "obszar-widok",
@@ -291,7 +328,7 @@
           "name": "area",
           "label": "Area (layer)",
           "kind": "polygonLayer",
-          "help": "The layer whose extent becomes the model. Empty uses the area layer or the selection."
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
         },
         {
           "name": "rozdzielczosc",
@@ -339,7 +376,7 @@
           "name": "area",
           "label": "Area (layer)",
           "kind": "polygonLayer",
-          "help": "The layer whose extent becomes the model. Empty uses the area layer or the selection."
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
         },
         {
           "name": "rozdzielczosc",
@@ -387,7 +424,7 @@
           "name": "area",
           "label": "Area (layer)",
           "kind": "polygonLayer",
-          "help": "The layer whose extent becomes the model. Empty uses the area layer or the selection."
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
         },
         {
           "name": "rozdzielczosc",
@@ -457,21 +494,53 @@
       "label": "Typed\ndownload",
       "icon": "table",
       "help": "Downloads one typed dataset for a unit in one call: it reads the unit boundary, fetches the type and cuts the layer to the unit.",
-      "params": "{\"dane\": \"Punkty adresowe\", \"unit\": \"1464011\"} (2 digits a voivodeship, 4 a powiat, 7 a gmina)"
+      "params": "{\"dane\": \"Punkty adresowe\", \"unit\": \"1464011\"} (2 digits a voivodeship, 4 a powiat, 7 a gmina)",
+      "form": [
+        {
+          "name": "dane",
+          "label": "Dataset",
+          "kind": "text",
+          "required": true,
+          "help": "A dataset label, as the download tools list it."
+        },
+        {
+          "name": "unit",
+          "label": "Unit",
+          "kind": "text",
+          "required": true,
+          "help": "2 digits a voivodeship, 4 a powiat, 7 a gmina."
+        }
+      ]
     },
     {
       "id": "bdot500",
       "label": "BDOT500",
       "icon": "polygon_layer",
       "help": "The gmina's or county's own BDOT500 service from the register: the unit chosen in the panel, a code you pass, or under the view.",
-      "params": "{\"teryt\": \"gmina or county code (optional; the panel's chosen unit when left out, else under the view)\"}"
+      "params": "{\"teryt\": \"gmina or county code (optional; the panel's chosen unit when left out, else under the view)\"}",
+      "form": [
+        {
+          "name": "teryt",
+          "label": "TERYT",
+          "kind": "text",
+          "help": "A gmina or county code. Empty uses the panel's unit, else the view."
+        }
+      ]
     },
     {
       "id": "gesut",
       "label": "GESUT",
       "icon": "buffer",
       "help": "The gmina's or county's own GESUT service from the register: the unit chosen in the panel, a code you pass, or under the view.",
-      "params": "{\"teryt\": \"gmina or county code (optional; the panel's chosen unit when left out, else under the view)\"}"
+      "params": "{\"teryt\": \"gmina or county code (optional; the panel's chosen unit when left out, else under the view)\"}",
+      "form": [
+        {
+          "name": "teryt",
+          "label": "TERYT",
+          "kind": "text",
+          "help": "A gmina or county code. Empty uses the panel's unit, else the view."
+        }
+      ]
     },
     {
       "id": "zapisz-gpkg",
@@ -1878,56 +1947,236 @@
       "label": "Ortofoto standard (WCS)",
       "icon": "basemap",
       "help": "Ortofoto standard (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"Ortofoto standard (WCS)\"}"
+      "params": "{\"service\": \"Ortofoto standard (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        }
+      ]
     },
     {
       "id": "wcs-orto-hi-res",
       "label": "Ortofoto hi-res (WCS)",
       "icon": "basemap",
       "help": "Ortofoto hi-res (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"Ortofoto hi-res (WCS)\"}"
+      "params": "{\"service\": \"Ortofoto hi-res (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        }
+      ]
     },
     {
       "id": "wcs-orto-true",
       "label": "Ortofoto prawdziwe (WCS)",
       "icon": "basemap",
       "help": "Ortofoto prawdziwe (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"Ortofoto prawdziwe (WCS)\"}"
+      "params": "{\"service\": \"Ortofoto prawdziwe (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        }
+      ]
     },
     {
       "id": "wcs-nmt-kron86",
       "label": "NMT KRON86 (WCS)",
       "icon": "relief",
       "help": "NMT KRON86 (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"NMT KRON86 (WCS)\"}"
+      "params": "{\"service\": \"NMT KRON86 (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        },
+        {
+          "name": "look",
+          "label": "Look",
+          "kind": "choice",
+          "choices": [
+            "colours",
+            "classes",
+            "shading"
+          ],
+          "default": "colours",
+          "help": "Colours by height, equal-interval classes, or a grey hillshade."
+        }
+      ]
     },
     {
       "id": "wcs-nmt-evrf2007",
       "label": "NMT EVRF2007 (WCS)",
       "icon": "relief",
       "help": "NMT EVRF2007 (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"NMT EVRF2007 (WCS)\"}"
+      "params": "{\"service\": \"NMT EVRF2007 (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        },
+        {
+          "name": "look",
+          "label": "Look",
+          "kind": "choice",
+          "choices": [
+            "colours",
+            "classes",
+            "shading"
+          ],
+          "default": "colours",
+          "help": "Colours by height, equal-interval classes, or a grey hillshade."
+        }
+      ]
     },
     {
       "id": "wcs-nmt-kron86-tiff",
       "label": "NMT KRON86 TIFF (WCS)",
       "icon": "relief",
       "help": "NMT KRON86 TIFF (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"NMT KRON86 TIFF (WCS)\"}"
+      "params": "{\"service\": \"NMT KRON86 TIFF (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        },
+        {
+          "name": "look",
+          "label": "Look",
+          "kind": "choice",
+          "choices": [
+            "colours",
+            "classes",
+            "shading"
+          ],
+          "default": "colours",
+          "help": "Colours by height, equal-interval classes, or a grey hillshade."
+        }
+      ]
     },
     {
       "id": "wcs-nmpt-kron86",
       "label": "NMPT KRON86 (WCS)",
       "icon": "relief",
       "help": "NMPT KRON86 (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"NMPT KRON86 (WCS)\"}"
+      "params": "{\"service\": \"NMPT KRON86 (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        },
+        {
+          "name": "look",
+          "label": "Look",
+          "kind": "choice",
+          "choices": [
+            "colours",
+            "classes",
+            "shading"
+          ],
+          "default": "colours",
+          "help": "Colours by height, equal-interval classes, or a grey hillshade."
+        }
+      ]
     },
     {
       "id": "wcs-nmpt-evrf2007",
       "label": "NMPT EVRF2007 (WCS)",
       "icon": "relief",
       "help": "NMPT EVRF2007 (WCS) · GUGiK · geoportal.gov.pl",
-      "params": "{\"service\": \"NMPT EVRF2007 (WCS)\"}"
+      "params": "{\"service\": \"NMPT EVRF2007 (WCS)\"}",
+      "form": [
+        {
+          "name": "area",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "help": "The layer whose extent the run covers. Empty uses the area layer or the selection."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "One cell per this many metres. A coarser cell fits a big area in one run."
+        },
+        {
+          "name": "look",
+          "label": "Look",
+          "kind": "choice",
+          "choices": [
+            "colours",
+            "classes",
+            "shading"
+          ],
+          "default": "colours",
+          "help": "Colours by height, equal-interval classes, or a grey hillshade."
+        }
+      ]
     }
   ],
   "tools": [
@@ -3438,13 +3687,25 @@
       "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data.": "1 daje komórkę na metr; 5 daje komórkę na pięć metrów i dwadzieścia pięć razy mniej danych.",
       "Look": "Wygląd",
       "Colours by height, equal-interval classes, or a grey hillshade.": "Barwy według wysokości, pasma równych przedziałów albo szare cieniowanie.",
-      "The layer whose extent becomes the model. Empty uses the area layer or the selection.": "Warstwa, której zasięg staje się modelem. Puste bierze warstwę obszaru albo zaznaczenie.",
       "Add terrain KRON86": "Dodaj teren KRON86",
       "Add terrain EVRF2007": "Dodaj teren EVRF2007",
       "Add surface NMPT": "Dodaj powierzchnię NMPT",
       "Adds the terrain model over the area with the panel's look and scale.": "Dodaje model terenu nad obszarem z wyglądem i skalą z panelu.",
       "Adds the EVRF2007 terrain model, an ASCII grid.": "Dodaje model terenu EVRF2007, siatkę ASCII.",
-      "Adds the surface model, buildings and trees kept.": "Dodaje model powierzchni, z budynkami i drzewami."
+      "Adds the surface model, buildings and trees kept.": "Dodaje model powierzchni, z budynkami i drzewami.",
+      "The layer whose extent the run covers. Empty uses the area layer or the selection.": "Warstwa, której zasięg obejmuje przebieg. Puste bierze warstwę obszaru albo zaznaczenie.",
+      "Types": "Typy",
+      "dzialki, budynki, or both, comma separated.": "dzialki, budynki albo oba, po przecinku.",
+      "Register id": "Identyfikator rejestru",
+      "The register id of the WFS, as the register lists it.": "Identyfikator WFS z rejestru, tak jak go podaje rejestr.",
+      "A dataset label, as the download tools list it.": "Nazwa zbioru, tak jak podają ją narzędzia pobierania.",
+      "Unit": "Jednostka",
+      "2 digits a voivodeship, 4 a powiat, 7 a gmina.": "2 cyfry województwo, 4 powiat, 7 gmina.",
+      "TERYT": "TERYT",
+      "A gmina or county code. Empty uses the panel's unit, else the view.": "Kod gminy albo powiatu. Puste bierze jednostkę z panelu, inaczej widok.",
+      "One cell per this many metres. A coarser cell fits a big area in one run.": "Jedna komórka na tyle metrów. Grubsza komórka mieści duży obszar w jednym przebiegu.",
+      "Elevation model": "Model wysokości",
+      "Look, terrain, scale and cell for the next model.": "Wygląd, teren, skala i komórka dla następnego modelu."
     }
   },
   "panel": {
@@ -3568,6 +3829,12 @@
         "help": "A typed download follows the unit's boundary; turn this off to keep the whole bounding box.",
         "default": true,
         "command": "ustawienia"
+      },
+      {
+        "kind": "text",
+        "id": "dem-heading",
+        "label": "Elevation model",
+        "text": "Look, terrain, scale and cell for the next model."
       },
       {
         "kind": "checkbox",

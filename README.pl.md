@@ -133,8 +133,8 @@ budżecie przy zmierzonej prędkości.
 | `wcs-nmpt-kron86` | `DSM_PL-KRON86-NH` | siatka ASCII |
 | `wcs-nmpt-evrf2007` | `DSM_PL-EVRF2007-NH` | siatka ASCII |
 
-Każde pokrycie potrzebuje obszaru: zaznaczenia na aktywnej warstwie, warstwy obszaru albo aktywnej
-warstwy wektorowej, tak jak model wysokości. Obszar, którego środek leży poza zasięgiem pokrycia,
+Każde pokrycie potrzebuje obszaru: zaznaczenia na aktywnej warstwie albo warstwy obszaru, tak jak
+model wysokości. Obszar, którego środek leży poza zasięgiem pokrycia,
 jest odrzucany, a komunikat podaje ten zasięg. `rozdzielczosc` prosi o grubszą komórkę w metrach,
 np. `{"service": "Ortofoto hi-res (WCS)", "rozdzielczosc": 0.5}`. Komórka drobniejsza, niż pozwala
 budżet, jest odrzucana z podaniem tej, która się mieści, więc model 1 m dla całego województwa nie

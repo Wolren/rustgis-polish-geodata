@@ -71,10 +71,11 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
     let mut bytes = 0u64;
     let mut stopped = false;
     for type_name in &types {
+        let sort = sort_key(&service.url, type_name, lang);
         let mut start = 0usize;
         let mut lat_first = false;
         loop {
-            let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first)?;
+            let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first, sort.as_deref())?;
             bytes += body.len() as u64;
             let mut rows = gml::parse_features(&body, false, lang)?;
             let got = rows.len();
@@ -400,10 +401,11 @@ pub fn from_register(host: &mut Host, params: &Value, lang: Lang) -> Result<Valu
     let mut bytes = 0u64;
     let mut stopped = false;
     for type_name in &types {
+        let sort = sort_key(&service.url, type_name, lang);
         let mut start = 0usize;
         let mut lat_first = false;
         loop {
-            let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first)?;
+            let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first, sort.as_deref())?;
             bytes += body.len() as u64;
             let mut rows = gml::parse_features(&body, false, lang)?;
             let got = rows.len();
@@ -595,10 +597,12 @@ fn page_url_v1(
     count: usize,
     start: usize,
     lat_first: bool,
+    sort: Option<&str>,
 ) -> String {
     let box_text = box_text(box_lon, lat_first);
+    let order = sort.map(|key| format!("&SORTBY={}", encode(key))).unwrap_or_default();
     format!(
-        "{url}?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME={}&SRSNAME=EPSG:4326&MAXFEATURES={count}&STARTINDEX={start}&BBOX={box_text}",
+        "{url}?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME={}&SRSNAME=EPSG:4326&MAXFEATURES={count}&STARTINDEX={start}&BBOX={box_text}{order}",
         encode(type_name)
     )
 }
@@ -612,11 +616,70 @@ fn fetch_page(
     start: usize,
     lang: Lang,
     lat_first: bool,
+    sort: Option<&str>,
 ) -> Result<String, String> {
-    match http::fetch(&page_url(url, type_name, box_lon, count, start, lat_first), 110, lang) {
-        Ok(body) => Ok(body),
-        Err(_) => http::fetch(&page_url_v1(url, type_name, box_lon, count, start, lat_first), 110, lang),
+    match http::fetch(&page_url(url, type_name, box_lon, count, start, lat_first, sort), 110, lang) {
+        // An exception is a 200 with a report in it, so it counts as a failed try.
+        Ok(body) if !exception_body(&body) => Ok(body),
+        _ => http::fetch(
+            &page_url_v1(url, type_name, box_lon, count, start, lat_first, sort),
+            110,
+            lang,
+        ),
     }
+}
+
+/// Whether a WFS answer is an exception report rather than features.
+fn exception_body(body: &str) -> bool {
+    body.contains("ServiceException") || body.contains("ExceptionReport")
+}
+
+/// A stable attribute to sort pages by, since a view without a primary key refuses to page.
+fn sort_key(url: &str, type_name: &str, lang: Lang) -> Option<String> {
+    for (version, key) in [("2.0.0", "TYPENAMES"), ("1.1.0", "TYPENAME")] {
+        let address = format!(
+            "{url}?SERVICE=WFS&VERSION={version}&REQUEST=DescribeFeatureType&{key}={}",
+            encode(type_name)
+        );
+        let Ok(body) = http::fetch(&address, 60, lang) else {
+            continue;
+        };
+        let names = attribute_names(&body);
+        let pick = names
+            .iter()
+            .find(|name| name.to_ascii_lowercase().contains("id"))
+            .or_else(|| names.first());
+        if let Some(pick) = pick {
+            return Some(pick.clone());
+        }
+    }
+    None
+}
+
+/// The attribute names a DescribeFeatureType document declares, in order.
+fn attribute_names(body: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut rest = body;
+    while let Some(at) = rest.find('<') {
+        rest = &rest[at..];
+        let Some(end) = rest.find('>') else { break };
+        let tag = &rest[..=end];
+        if tag.starts_with("<xsd:element") || tag.starts_with("<element") {
+            if let Some(name) = attribute(tag, "name") {
+                names.push(name);
+            }
+        }
+        rest = &rest[end + 1..];
+    }
+    names
+}
+
+/// One attribute value from an XML tag, by name.
+fn attribute(tag: &str, key: &str) -> Option<String> {
+    let start = tag.find(&format!("{key}=\""))? + key.len() + 2;
+    let rest = &tag[start..];
+    let end = rest.find('"')?;
+    Some(rest[..end].to_string())
 }
 
 /// The count the service reports for the type and box, when it answers a hits request.
@@ -654,10 +717,12 @@ pub(crate) fn page_url(
     count: usize,
     start: usize,
     lat_first: bool,
+    sort: Option<&str>,
 ) -> String {
     let box_text = box_text(box_lon, lat_first);
+    let order = sort.map(|key| format!("&SORTBY={}", encode(key))).unwrap_or_default();
     format!(
-        "{url}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES={}&SRSNAME=EPSG:4326&COUNT={count}&STARTINDEX={start}&BBOX={box_text}",
+        "{url}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES={}&SRSNAME=EPSG:4326&COUNT={count}&STARTINDEX={start}&BBOX={box_text}{order}",
         encode(type_name)
     )
 }
@@ -729,12 +794,12 @@ impl Lcg {
 
     #[test]
     fn a_bounded_url_names_the_box_and_the_type() {
-        let url = page_url("https://x/wfs", "gmgml:dzialki", [16.9, 52.4, 17.0, 52.5], 1000, 2000, false);
+        let url = page_url("https://x/wfs", "gmgml:dzialki", [16.9, 52.4, 17.0, 52.5], 1000, 2000, false, None);
         assert!(url.contains("TYPENAMES=gmgml:dzialki"), "{url}");
         assert!(url.contains("BBOX=16.900000,52.400000,17.000000,52.500000,EPSG:4326"));
         assert!(url.contains("COUNT=1000"));
         assert!(url.contains("STARTINDEX=2000"));
-        let swapped = page_url("https://x/wfs", "gmgml:dzialki", [16.9, 52.4, 17.0, 52.5], 1000, 2000, true);
+        let swapped = page_url("https://x/wfs", "gmgml:dzialki", [16.9, 52.4, 17.0, 52.5], 1000, 2000, true, None);
         assert!(swapped.contains("BBOX=52.400000,16.900000,52.500000,17.000000,EPSG:4326"), "{swapped}");
     }
     /// Capabilities as real servers send them: namespaces, nesting, empty names, stray text.

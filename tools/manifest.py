@@ -530,6 +530,32 @@ def build():
     # One command per WCS coverage. The label is the published product name, so it stays Polish.
     wcs_commands = []
     for entry in wcs_file:
+        form = [
+            {
+                "name": "area",
+                "label": "Area (layer)",
+                "kind": "polygonLayer",
+                "help": "The layer whose extent the run covers. Empty uses the area layer or the selection.",
+            },
+            {
+                "name": "rozdzielczosc",
+                "label": "Cell size (m)",
+                "kind": "number",
+                "default": 1,
+                "help": "One cell per this many metres. A coarser cell fits a big area in one run.",
+            },
+        ]
+        if entry["kind"] != "imagery":
+            form.append(
+                {
+                    "name": "look",
+                    "label": "Look",
+                    "kind": "choice",
+                    "choices": ["colours", "classes", "shading"],
+                    "default": "colours",
+                    "help": "Colours by height, equal-interval classes, or a grey hillshade.",
+                }
+            )
         wcs_commands.append(
             {
                 "id": entry["cmd"],
@@ -537,6 +563,7 @@ def build():
                 "icon": "basemap" if entry["kind"] == "imagery" else "relief",
                 "help": f"{entry['label']} \u00b7 {entry['source']}",
                 "params": json.dumps({"service": entry["label"]}, ensure_ascii=False),
+                "form": form,
             }
         )
     commands.extend(wcs_commands)
@@ -662,11 +689,11 @@ def interface_strings(manifest, literal):
         menu_strings(group["items"], strings)
     for command in manifest["commands"]:
         # A service's label is its official GUGiK name, the same in both languages.
-        if command["id"].startswith(("usluga-", "wcs-")):
-            continue
-        strings.add(command["label"])
-        if command.get("help"):
-            strings.add(command["help"])
+        official = command["id"].startswith(("usluga-", "wcs-"))
+        if not official:
+            strings.add(command["label"])
+            if command.get("help"):
+                strings.add(command["help"])
         # A command's dialog fields are interface text too, like a tool's.
         for field in command.get("form", []):
             strings.add(field["label"])

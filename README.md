@@ -241,10 +241,11 @@ transfer fits that budget at the measured speed.
 | `wcs-nmpt-kron86` | `DSM_PL-KRON86-NH` | ASCII grid |
 | `wcs-nmpt-evrf2007` | `DSM_PL-EVRF2007-NH` | ASCII grid |
 
-Every coverage needs an area: a selection on the active layer, the drawn area layer, or the active
-vector layer, as the elevation model does. An area whose centre is outside the coverage's own bounds
+Every coverage needs an area: a selection on the active layer or the drawn area layer, as the
+elevation model does. An area whose centre is outside the coverage's own bounds
 is refused, and the message names those bounds. `rozdzielczosc` asks for a coarser cell in metres,
-for example `{"service": "Ortofoto hi-res (WCS)", "rozdzielczosc": 0.5}`. A finer cell than the
+for example `{"service": "Ortofoto hi-res (WCS)", "rozdzielczosc": 0.5}`. Each coverage command
+declares a dialog form with Area, Cell size and, for the height models, Look. A finer cell than the
 budget allows is refused with the cell that fits, so a whole-voivodeship 1 m model never starts.
 
 An orthophoto lands as it is. A height model gets a look: `colours` by default, `classes` or
@@ -272,6 +273,10 @@ built: 1 742 WMS from 570 institutions and 1 554 WFS. Three roads to them:
   `{"dodaj": "<id>"}` adds one service.
 - **Command `rejestr-widok`:** narrows the register to the county under the map view, so a search
   starts where the map is.
+- The county commands declare dialog forms too: **Parcels from the county** takes Area and Types,
+  **Download from the register** adds a Register id, and **Typed download** takes Dataset and Unit.
+- A county service that pages only with a manual sort gets one: the plugin reads the type's attributes
+  and sorts by the id, so a GeoServer view without a primary key answers instead of refusing.
 - **Commands `bdot500` and `gesut`:** the gmina or county chosen in the panel, a code you pass, or
   under the view, one click. The command takes the most specific register service: the gmina's, then
   the county's, then the national K-GESUT. A unit with only a WFS is read from its own service,

@@ -15,6 +15,8 @@
   skips the ask.
 - The three model commands declare a dialog form, which a RustGIS release with command forms opens on
   a ribbon click; 0.6.0 ignores it.
+- The WCS coverages, `dzialki-powiat`, `rejestr-pobierz`, `pobierz-typ`, `bdot500` and `gesut`
+  declare dialog forms too.
 
 ### Changed
 
@@ -22,6 +24,13 @@
 - Three panel buttons add a model with the panel's values in one click, since a command has no form.
 - The panel's size limit and its standing Download even if large tick are one Confirm above (MB)
   slider, asking at 100 MB by default.
+- The elevation, WCS and county commands take the area from a named layer, the area layer or a
+  selection. A bare active layer no longer counts.
+
+### Fixed
+
+- A GeoServer view without a primary key pages with a sort on its id attribute, so the county
+  download answers where it refused before.
 
 ### Removed
 

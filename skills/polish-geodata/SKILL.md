@@ -137,8 +137,8 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 | `wcs-nmt-kron86-tiff` | the terrain model as the publisher's float32 GeoTIFF | GeoTIFF |
 | `wcs-nmpt-kron86`, `wcs-nmpt-evrf2007` | the surface model in either datum | ASCII grid |
 
-- The area comes from a selection on the active layer, the drawn area layer, or the active vector
-  layer, as the elevation model does. An area whose centre is outside the coverage's bounds is
+- The area comes from a selection on the active layer or the drawn area layer, as the elevation
+  model does. A bare active layer is refused. An area whose centre is outside the coverage's bounds is
   refused, with the bounds named.
 - `{"service": "<command or label>", "rozdzielczosc": 1}`: the cell follows the area;
   `rozdzielczosc` asks for a coarser cell in metres. A finer cell than the 12 s budget allows is
