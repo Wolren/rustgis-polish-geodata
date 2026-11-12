@@ -131,11 +131,11 @@ at.
 
 | Limit | Value |
 | --- | --- |
-| Confirm mark | 50 MB by default, the panel slider sets 5 to 500 MB |
+| Confirm mark | 100 MB by default, the panel slider sets 5 to 500 MB |
 | Hard ceiling | 256 MB, with the confirmation tick |
 
 A run estimated over the mark stops before its first page. The answer names the size, the mark and
-the form's **Confirm a large download** tick, and the rerun with the tick downloads. The estimate
+the form's **Allow large downloads (>100 MB)** tick, and the rerun with the tick downloads. The estimate
 comes from the service's own count and one sampled page, so the number is the service's weight, not
 a guess from the area. A confirmed run stops at 256 MB, and the notice says where it stopped. There
 is no feature cap: the bytes bound every run, so a layer of small features takes as many as fit. A
@@ -143,7 +143,7 @@ city's parcels weigh about 9 MB, measured on Warsaw: 5 248 parcels. An area the 
 zero stops before the first page. Only addresses, streets, parcels and buildings keep a small box;
 every other layer downloads over a whole voivodeship or wider.
 
-The tool form carries **Confirm a large download**. The tick raises a run to the 256 MB ceiling; the
+The tool form carries **Allow large downloads (>100 MB)**. The tick raises a run to the 256 MB ceiling; the
 panel's mark sets when the tick is asked. A whole-country run of `Granice gmin` at the tick is
 2 479 gminy, 109 MB decompressed, in 34 seconds.
 
@@ -309,7 +309,7 @@ commands, the limits and the download tools while the plugin is on.
 
 ## Limits
 
-- A download has no feature cap: the bytes bound it. A run estimated over the confirm mark stops before its first page, with the mark at 50 MB and the confirmed run at 256 MB.
+- A download has no feature cap: the bytes bound it. A run estimated over the confirm mark stops before its first page, with the mark at 100 MB and the confirmed run at 256 MB.
 - A WCS coverage at a cell finer than its 12 s budget allows is refused; the message names the cell that fits.
 - The clip cuts by the boundary's polygons. A download filter carries up to four of the area's
   rings; a shape with more narrows to its box and says so.

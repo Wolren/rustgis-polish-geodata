@@ -90,7 +90,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { ask_mb: 50, clip_unit: true }
+        Settings { ask_mb: 100, clip_unit: true }
     }
 }
 
@@ -98,13 +98,11 @@ impl Settings {
     /// The settings a stored file holds, the defaults for anything it lacks or garbles.
     pub fn of(value: &serde_json::Value) -> Settings {
         Settings {
-            // A file from before the ask mark kept the same number as `limit_mb`.
             ask_mb: value
                 .get("ask_mb")
-                .or_else(|| value.get("limit_mb"))
                 .and_then(serde_json::Value::as_i64)
                 .filter(|mb| (5..=500).contains(mb))
-                .unwrap_or(50),
+                .unwrap_or(100),
             clip_unit: value
                 .get("clip_unit")
                 .and_then(serde_json::Value::as_bool)
@@ -331,25 +329,24 @@ mod tests {
     }
 
     #[test]
-    fn the_ask_mark_defaults_to_fifty_megabytes() {
-        assert_eq!(Settings::of(&serde_json::json!({})).ask_mb, 50);
+    fn the_ask_mark_defaults_to_hundred_megabytes() {
+        assert_eq!(Settings::of(&serde_json::json!({})).ask_mb, 100);
         assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 80})).ask_mb, 80);
     }
 
     #[test]
-    fn a_file_from_before_the_ask_mark_keeps_its_number() {
-        // An older settings file held the threshold as `limit_mb`, without an ask mark.
-        assert_eq!(Settings::of(&serde_json::json!({"limit_mb": 120})).ask_mb, 120);
-        // The new name wins when both are present.
+    fn a_file_from_before_the_ask_mark_uses_the_default() {
+        // An older settings file held a limit in `limit_mb`; that is a different number and is ignored.
+        assert_eq!(Settings::of(&serde_json::json!({"limit_mb": 120})).ask_mb, 100);
         assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 70, "limit_mb": 120})).ask_mb, 70);
     }
 
     #[test]
     fn a_mark_outside_the_slider_falls_back_to_the_default() {
-        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 1})).ask_mb, 50);
-        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 5000})).ask_mb, 50);
-        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": "80"})).ask_mb, 50);
-        assert_eq!(Settings::of(&serde_json::json!({"limit_mb": 0})).ask_mb, 50);
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 1})).ask_mb, 100);
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 5000})).ask_mb, 100);
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": "80"})).ask_mb, 100);
+        assert_eq!(Settings::of(&serde_json::json!({"limit_mb": 0})).ask_mb, 100);
     }
 
     #[test]
@@ -357,7 +354,7 @@ mod tests {
         // A file that still holds the old `confirm_large` tick must not silence the gate.
         let old = serde_json::json!({"confirm_large": true, "limit_mb": 25});
         let settings = Settings::of(&old);
-        assert_eq!(settings.ask_mb, 25);
-        assert_eq!(Settings::default().ask_mb, 50);
+        assert_eq!(settings.ask_mb, 100);
+        assert_eq!(Settings::default().ask_mb, 100);
     }
 }

@@ -72,10 +72,10 @@ limit.
 
 Limits the tools enforce:
 
-- No feature cap: the bytes bound every run. A run estimated over the panel's confirm mark (50 MB
-  by default) stops before its first byte and names the size. Tick the form's **Confirm a large
-  download** and run again. A confirmed run stops at 256 MB. The mark is the panel's **Confirm above
-  (MB)** slider, 5 to 500 MB.
+- No feature cap: the bytes bound every run. A run estimated over the panel's confirm mark (100 MB
+  by default) stops before its first byte and names the size. Tick the form's **Allow large
+  downloads (>100 MB)** and run again. A confirmed run stops at 256 MB. The mark is the panel's
+  **Confirm above (MB)** slider, 5 to 500 MB.
 - An area the service counts at zero stops before the first page. The Osnowa services ignore the area:
   the plugin fetches the whole set (under 7 000 points), cuts it to the area's box, and says so.
 

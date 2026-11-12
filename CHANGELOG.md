@@ -4,8 +4,8 @@
 
 ### Added
 
-- A download estimated over the confirm mark (50 MB by default) stops before its first byte and names
-  the size, the mark and the form's Confirm a large download tick.
+- A download estimated over the confirm mark (100 MB by default) stops before its first byte and names
+  the size, the mark and the form's Allow large downloads (>100 MB) tick.
 - The elevation model, a WCS coverage and a typed unit download ask for a second press within two
   minutes, because a command has no form to tick.
 - The sheet tool carries the confirm tick its refusal names, so a run over the mark can proceed.

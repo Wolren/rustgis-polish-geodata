@@ -141,13 +141,13 @@ pub fn sheets_unconfirmed(lang: Lang, files: usize, megabytes: f64, limit: f64) 
     pick!(
         lang,
         format!(
-            "{} and at least {}, above the {} mark. Tick \"Confirm a large download\" and run again.",
+            "{} and at least {}, above the {} mark. Tick \"Allow large downloads (>100 MB)\" and run again.",
             self::files(lang, files),
             size(lang, megabytes),
             size(lang, limit)
         ),
         format!(
-            "{} i co najmniej {}, powyżej progu {}. Zaznacz \"Potwierdź duże pobranie\" i uruchom ponownie.",
+            "{} i co najmniej {}, powyżej progu {}. Zaznacz \"Duże pobrania (>100 MB)\" i uruchom ponownie.",
             self::files(lang, files),
             size(lang, megabytes),
             size(lang, limit)
@@ -309,12 +309,12 @@ pub fn confirm_needed(lang: Lang, name: &str, megabytes: f64, mark: f64) -> Stri
     pick!(
         lang,
         format!(
-            "{name}: about {}, above the {} confirm mark. Tick \"Confirm a large download\" and run again.",
+            "{name}: about {}, above the {} confirm mark. Tick \"Allow large downloads (>100 MB)\" and run again.",
             size(lang, megabytes),
             size(lang, mark)
         ),
         format!(
-            "{name}: około {}, powyżej progu potwierdzenia {}. Zaznacz \"Potwierdź duże pobranie\" i uruchom ponownie.",
+            "{name}: około {}, powyżej progu potwierdzenia {}. Zaznacz \"Duże pobrania (>100 MB)\" i uruchom ponownie.",
             size(lang, megabytes),
             size(lang, mark)
         )
@@ -343,12 +343,12 @@ pub fn download_too_big(lang: Lang, name: &str, megabytes: f64, mark: f64) -> St
     pick!(
         lang,
         format!(
-            "{name}: stopped at {}, the {} confirm mark. Tick \"Confirm a large download\" and run again.",
+            "{name}: stopped at {}, the {} confirm mark. Tick \"Allow large downloads (>100 MB)\" and run again.",
             size(lang, megabytes),
             size(lang, mark)
         ),
         format!(
-            "{name}: przerwano na {} z progu potwierdzenia {}. Zaznacz \"Potwierdź duże pobranie\" i uruchom ponownie.",
+            "{name}: przerwano na {} z progu potwierdzenia {}. Zaznacz \"Duże pobrania (>100 MB)\" i uruchom ponownie.",
             size(lang, megabytes),
             size(lang, mark)
         )

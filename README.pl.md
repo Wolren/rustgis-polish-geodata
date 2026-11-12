@@ -82,11 +82,11 @@ które wskazują jego obiekty.
 
 | Limit | Wartość |
 | --- | --- |
-| Próg potwierdzenia | 50 MB domyślnie, w panelu suwak 5 do 500 MB |
+| Próg potwierdzenia | 100 MB domyślnie, w panelu suwak 5 do 500 MB |
 | Twardy sufit | 256 MB, po potwierdzeniu |
 
 Pobranie szacowane powyżej progu zatrzymuje się przed pierwszym bajtem. Odpowiedź podaje rozmiar,
-próg i zaznaczenie **Potwierdź duże pobranie**; ponowne uruchomienie z zaznaczeniem pobiera. Szacunek
+próg i zaznaczenie **Duże pobrania (>100 MB)**; ponowne uruchomienie z zaznaczeniem pobiera. Szacunek
 bierze się z liczby obiektów podanej przez usługę i jednej próbnej strony, więc to waga danych
 usługi, a nie zgadywanie z obszaru. Potwierdzone pobranie kończy się na 256 MB, a komunikat podaje,
 gdzie się zatrzymało. Nie ma sufitu obiektów: przebieg ograniczają bajty, więc warstwa drobnych
@@ -206,7 +206,7 @@ narzędzia pobierania, dopóki wtyczka jest włączona.
 
 ## Ograniczenia
 
-- Pobranie nie ma sufitu obiektów: ograniczają je bajty. Przebieg szacowany powyżej progu potwierdzenia zatrzymuje się przed pierwszą stroną: próg to 50 MB, a potwierdzone pobranie kończy się na 256 MB.
+- Pobranie nie ma sufitu obiektów: ograniczają je bajty. Przebieg szacowany powyżej progu potwierdzenia zatrzymuje się przed pierwszą stroną: próg to 100 MB, a potwierdzone pobranie kończy się na 256 MB.
 - Pokrycie WCS w komórce drobniejszej, niż pozwala jego budżet 12 s, jest odrzucane; komunikat podaje komórkę, która się mieści.
 - Przycinanie tnie po poligonach granicy.
 - WFS GUGiK odpowiada tylko GML-em. Wtyczka zamienia go lokalnie na GeoJSON.
