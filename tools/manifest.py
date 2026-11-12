@@ -667,6 +667,11 @@ def interface_strings(manifest, literal):
         strings.add(command["label"])
         if command.get("help"):
             strings.add(command["help"])
+        # A command's dialog fields are interface text too, like a tool's.
+        for field in command.get("form", []):
+            strings.add(field["label"])
+            if field.get("help"):
+                strings.add(field["help"])
     for tool in manifest["tools"]:
         strings.add(tool["name"])
         if tool.get("summary"):

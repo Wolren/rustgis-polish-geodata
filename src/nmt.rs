@@ -259,11 +259,33 @@ pub(crate) fn look_of(request: &Value) -> Look {
             _ => Look::Colours,
         };
     }
-    match params.and_then(|p| p.get("colours")).and_then(Value::as_bool) {
-        Some(true) => Look::Classes,
-        Some(false) => Look::Shading,
-        None => Look::Colours,
+    if let Some(colours) = params.and_then(|p| p.get("colours")).and_then(Value::as_bool) {
+        return if colours { Look::Classes } else { Look::Shading };
     }
+    // The panel's Model look slider: 0 colours, 1 classes, 2 shading.
+    match panel_number(request, "dem-look") {
+        Some(1) => Look::Classes,
+        Some(2) => Look::Shading,
+        _ => Look::Colours,
+    }
+}
+
+/// A whole number a panel widget holds, when the host sends the panel with the request.
+fn panel_number(request: &Value, widget: &str) -> Option<i64> {
+    request
+        .get("panel")
+        .and_then(|panel| panel.get("values"))
+        .and_then(|values| values.get(widget))
+        .and_then(Value::as_i64)
+}
+
+/// A checkbox a panel widget holds, when the host sends the panel with the request.
+fn panel_bool(request: &Value, widget: &str) -> Option<bool> {
+    request
+        .get("panel")
+        .and_then(|panel| panel.get("values"))
+        .and_then(|values| values.get(widget))
+        .and_then(Value::as_bool)
 }
 
 /// The raster look, as `raster.symbology` takes it.
@@ -283,10 +305,13 @@ pub(crate) fn look_json(layer: &str, look: Look) -> Value {
 
 /// The vertical scale a request asks for, 0 to 20.
 fn exaggeration(request: &Value) -> Option<f64> {
-    request
+    let asked = request
         .get("params")
         .and_then(|params| params.get("exaggeration"))
-        .and_then(Value::as_f64)
+        .and_then(Value::as_f64);
+    let panel = panel_number(request, "dem-exaggeration").map(|value| value as f64);
+    asked
+        .or(panel)
         .filter(|value| (0.0..=20.0).contains(value))
 }
 
@@ -296,6 +321,7 @@ fn terrain_wanted(request: &Value) -> bool {
         .get("params")
         .and_then(|params| params.get("terrain"))
         .and_then(Value::as_bool)
+        .or_else(|| panel_bool(request, "dem-terrain"))
         .unwrap_or(true)
 }
 
@@ -782,13 +808,44 @@ mod tests {
     }
 
     #[test]
-    fn a_4_km_box_is_over_the_mark_in_both_formats() {
-        // 4 by 4 km as GeoTIFF is 64 MB, so the click asks before it downloads.
+    fn a_4_km_box_weighs_64_mb_as_geotiff_and_313_mb_as_ascii() {
+        // 4 by 4 km: 64 MB as GeoTIFF, under the 100 MB mark; 313 MB as ASCII.
         let cells = 16_000_000.0;
         let tiff = cells * TIFF_BYTES / 1e6;
-        assert!(tiff > 50.0, "{tiff}");
-        // The same area as ASCII is 313 MB, six times the mark.
+        assert!(tiff > 60.0 && tiff < 100.0, "{tiff}");
         let ascii = cells * ASCII_BYTES / 1e6;
         assert!(ascii > 300.0, "{ascii}");
+    }
+
+    #[test]
+    fn the_panel_sets_the_look_when_the_request_does_not() {
+        let panel = json!({ "panel": { "values": { "dem-look": 2 } } });
+        assert_eq!(look_of(&panel), Look::Shading);
+        let asked = json!({
+            "params": { "look": "classes" },
+            "panel": { "values": { "dem-look": 2 } }
+        });
+        assert_eq!(look_of(&asked), Look::Classes, "the request wins");
+    }
+
+    #[test]
+    fn the_panel_sets_the_terrain_and_its_scale() {
+        let panel = json!({ "panel": { "values": { "dem-terrain": false, "dem-exaggeration": 6 } } });
+        assert!(!terrain_wanted(&panel));
+        assert_eq!(exaggeration(&panel), Some(6.0));
+        let asked = json!({
+            "params": { "terrain": true, "exaggeration": 2.5 },
+            "panel": { "values": { "dem-terrain": false, "dem-exaggeration": 6 } }
+        });
+        assert!(terrain_wanted(&asked), "the request wins");
+        assert_eq!(exaggeration(&asked), Some(2.5));
+    }
+
+    #[test]
+    fn a_panel_scale_outside_the_range_is_ignored() {
+        let wild = json!({ "panel": { "values": { "dem-exaggeration": 80 } } });
+        assert_eq!(exaggeration(&wild), None);
+        let none = json!({ "panel": { "values": {} } });
+        assert_eq!(exaggeration(&none), None);
     }
 }

@@ -6,14 +6,18 @@
 
 - A download estimated over the confirm mark (100 MB by default) stops before its first byte and names
   the size, the mark and the form's Allow large downloads (>100 MB) tick.
-- The elevation model, a WCS coverage and a typed unit download ask for a second press within two
-  minutes, because a command has no form to tick.
+- A command has no form tick, so the elevation model, a WCS coverage and a typed unit download ask
+  for a second press within two minutes.
 - The sheet tool carries the confirm tick its refusal names, so a run over the mark can proceed.
+- The elevation model's resolution, look, 3D terrain and scale sit in the panel, and the three model
+  commands follow them.
+- The three model commands declare a dialog form, which a RustGIS release with command forms opens
+  on a ribbon click; 0.6.0 ignores it and runs with the panel's values.
 
 ### Changed
 
 - The panel's size limit and its standing Download even if large tick are one Confirm above (MB)
-  slider; a settings file from before the mark keeps its number.
+  slider, asking at 100 MB by default.
 
 ### Removed
 

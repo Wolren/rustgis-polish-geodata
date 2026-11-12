@@ -158,12 +158,16 @@ built-in Clip and replaces the layer with the result.
 The panel's **Clip the download to the unit boundary** checkbox is on by default: a typed download
 follows the unit's shape. Turn it off to keep the whole bounding box, and the run says so.
 
-**The elevation model at 1 m or 5 m.** The panel carries **Elevation model at 5 m**, and the model
-commands take `{"rozdzielczosc": 5}`. One cell per five metres shrinks the payload twenty-five times: the
-same Poznań box is 1 393 × 1 152 cells and 31.4 MB at 1 m, 278 × 230 cells and 4.3 MB at 5 m. The GeoTIFF
-product (NMT in PL-KRON86-NH) passes through the host's own download, so the window stays free; the ASCII
-products (PL-EVRF2007-NH and NMPT) come through the plugin and hold the window for the length of the
-transfer, which the 5 m switch shortens from about sixteen seconds to about two.
+**The elevation model: resolution, look and terrain.** The panel carries **Elevation model at 5 m**,
+**Model look** (0 colours, 1 classes, 2 shading), **3D terrain** and **Terrain scale** (0 to 20); the three
+model buttons follow those values, and a parameter overrides one for a single run:
+`{"rozdzielczosc": 5, "look": "shading", "terrain": false, "exaggeration": 2}`. One cell per five metres
+shrinks the payload twenty-five times: the same Poznań box is 1 393 × 1 152 cells and 31.4 MB at 1 m,
+278 × 230 cells and 4.3 MB at 5 m. The GeoTIFF product (NMT in PL-KRON86-NH) passes through the host's own
+download, so the window stays free; the ASCII products (PL-EVRF2007-NH and NMPT) come through the plugin
+and hold the window for the length of the transfer, which the 5 m switch shortens from about sixteen
+seconds to about two. The three commands also declare a dialog form, which a ribbon click opens on RustGIS
+releases that carry command forms; the 0.6.0 release ignores it and runs the click with the panel's values.
 
 **Administrative boundaries, the guided way.** The Downloads group carries **Administrative boundaries**, a
 tool form: **Level**, **Voivodeship** as a dropdown of 16, **Powiat or gmina**, a name filter and the

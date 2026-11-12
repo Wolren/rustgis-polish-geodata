@@ -112,12 +112,15 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 
 ## Elevation
 
-- `dem`, `dem-evr`, `dem-nmpt` add a 1 m model from the area: `{"area": "<layer>"}` optional.
-- `look` is `colours`, `classes` or `shading`; `terrain` is on by default; `exaggeration` runs 0 to 20.
+- `dem`, `dem-evr`, `dem-nmpt` add a model from the area: `{"area": "<layer>"}` optional.
+- The panel sets the defaults for the next click: **Model look** (0 colours, 1 classes, 2 shading),
+  **3D terrain**, **Terrain scale** (0 to 20) and **Elevation model at 5 m**.
+- `rozdzielczosc` is the cell in metres (1 or 5); `look` is `colours`, `classes` or `shading`;
+  `terrain` is on by default; `exaggeration` runs 0 to 20. A parameter wins over the panel.
 - A model becomes the 3D scene's ground with `map.terrain`, and the message names the height range.
 - `dem-terrain-off` takes the model off the ground again.
 - `dem-style {"layer": "…", "look": "classes"}` restyles a model already on the map.
-- A big grid waits for a second press within 120 s; the first press counts cells, MB and seconds.
+- A big grid waits for a second press within 120 s; the first press weighs the run in megabytes.
 
 ## Coverages (WCS)
 

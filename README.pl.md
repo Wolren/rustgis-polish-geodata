@@ -100,11 +100,14 @@ najpierw podają rozmiar; pobranie typu waży obiekty usługi przed pierwszym ba
 Filtr WFS zwraca całe obiekty, które dotykają obszaru. **Przytnij do warstwy** tnie je wbudowanym
 Clipem i zastępuje warstwę wynikiem.
 
-Model ustawia się jako teren sceny 3D (`terrain`, domyślnie włączony), z mnożnikiem `exaggeration`
-od 0 do 20. Wygląd wybiera `look`: `colours` (barwy wysokości), `classes` (pasma) albo `shading`
-(cieniowanie). **Teren 3D wyłącz** zdejmuje model z podłoża sceny.
+Panel niesie domyślne ustawienia modelu: **Model wysokości 5 m**, **Wygląd modelu** (0 barwy,
+1 pasma, 2 cieniowanie), **Teren 3D** i **Skalę terenu** (0 do 20). Trzy przyciski modelu biorą te
+wartości, a parametr zmienia jedną z nich na jeden przebieg: `{"rozdzielczosc": 5, "look": "shading",
+"terrain": false, "exaggeration": 2}`. **Teren 3D wyłącz** zdejmuje model z podłoża sceny. Polecenia
+modelu deklarują też formularz, który kliknięcie wstęgi otworzy w wydaniach RustGIS z formularzami
+poleceń; wydanie 0.6.0 go pomija i uruchamia kliknięcie z wartościami panelu.
 
-Duża siatka wysokości czeka na drugie naciśnięcie. Pierwsze liczy komórki, MB i sekundy i nic nie
+Duża siatka wysokości czeka na drugie naciśnięcie. Pierwsze waży przebieg w megabajtach i nic nie
 pobiera. Drugie, w ciągu 120 s, pobiera. Mała siatka idzie od razu, a pobrana wcześniej liczy się z
 pliku w cache.
 
