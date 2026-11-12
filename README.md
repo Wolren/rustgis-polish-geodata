@@ -167,7 +167,9 @@ shrinks the payload twenty-five times: the same Poznań box is 1 393 × 1 152 ce
 download, so the window stays free; the ASCII products (PL-EVRF2007-NH and NMPT) come through the plugin
 and hold the window for the length of the transfer, which the 5 m switch shortens from about sixteen
 seconds to about two. The three commands also declare a dialog form, which a ribbon click opens on RustGIS
-releases that carry command forms; the 0.6.0 release ignores it and runs the click with the panel's values.
+releases that carry command forms. Until then a click carries no options, so it asks first: the message
+names the area it would read and the size, and the same button within two minutes downloads. Run the
+command with parameters, or press the form's Run on a host that has one, to skip that ask.
 
 **Administrative boundaries, the guided way.** The Downloads group carries **Administrative boundaries**, a
 tool form: **Level**, **Voivodeship** as a dropdown of 16, **Powiat or gmina**, a name filter and the

@@ -42,6 +42,17 @@ pub fn second_press(key: &str, name: &str, megabytes: f64, lang: Lang) -> Result
     Err(text::confirm_press(lang, name, megabytes, mark as f64, cache::CONFIRM_SECONDS))
 }
 
+/// A click that set no option asks once, so a stray ribbon press never starts a large download.
+pub fn ask_click(key: &str, name: &str, area: &str, megabytes: f64, lang: Lang) -> Result<(), String> {
+    let now = std::time::SystemTime::now();
+    if cache::pending_confirm(now).as_deref() == Some(key) {
+        cache::forget_confirm();
+        return Ok(());
+    }
+    cache::remember_confirm(key, now);
+    Err(text::click_asks(lang, name, area, megabytes, cache::CONFIRM_SECONDS))
+}
+
 /// The byte stop a run takes: the mark unconfirmed, the ceiling with the tick.
 pub fn limit(confirm: bool) -> u64 {
     let mark = cache::settings().ask_mb as f64;

@@ -106,9 +106,13 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
     let mut pending = false;
     // The box names the run, so the second press confirms this exact model, not the previous one.
     let key = format!("{}:{x0},{y0},{width}x{height}", kind.coverage());
+    // A ribbon click sets no option, so it asks first; a dialog or a script that named one runs.
+    let configured = ["area", "look", "colours", "terrain", "exaggeration", "rozdzielczosc"]
+        .iter()
+        .any(|name| request.get("params").and_then(|params| params.get(name)).is_some());
     let name = if kind.tiff() {
         // The app downloads a GeoTIFF off the frame, so it may answer that the file is on its way.
-        crate::gate::second_press(&key, &wanted, megabytes, lang)?;
+        confirm_download(&key, &wanted, &source, megabytes, configured, lang)?;
         let answer = attempts(|| host.call("layer.addUrl", json!({ "url": address, "name": wanted })))?;
         pending = answer.get("pending").and_then(Value::as_bool) == Some(true);
         if pending {
@@ -125,8 +129,7 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
             // The grid is already on disk: the click costs no download, so no ask either.
             megabytes = file.metadata().map(|meta| meta.len()).unwrap_or(0) as f64 / 1e6;
         } else {
-            // A grid over the mark asks first: the second press within two minutes downloads it.
-            crate::gate::second_press(&key, &wanted, megabytes, lang)?;
+            confirm_download(&key, &wanted, &source, megabytes, configured, lang)?;
             megabytes = http::download(&address, &file, 110, lang)? as f64 / 1e6;
         }
         // An ASCII grid carries no CRS, so the sidecar places it.
@@ -188,6 +191,23 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
         "terrain": terrain,
         "exaggeration": exaggeration(request),
     }))
+}
+
+/// Confirms one download: an unconfigured click always asks, a configured run only above the mark.
+fn confirm_download(
+    key: &str,
+    name: &str,
+    area: &str,
+    megabytes: f64,
+    configured: bool,
+    lang: Lang,
+) -> Result<(), String> {
+    if configured {
+        crate::gate::second_press(key, name, megabytes, lang)?;
+        Ok(())
+    } else {
+        crate::gate::ask_click(key, name, area, megabytes, lang)
+    }
 }
 
 /// Leaves the map usable after a build: a drawn area becomes the box, and the tool returns to explore.

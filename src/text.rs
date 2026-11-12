@@ -372,6 +372,21 @@ pub fn download_stopped_at(lang: Lang, name: &str, megabytes: f64, ceiling: f64)
     )
 }
 
+/// A ribbon click that set no option asks first, naming the area it would read.
+pub fn click_asks(lang: Lang, name: &str, area: &str, megabytes: f64, wait: u64) -> String {
+    pick!(
+        lang,
+        format!(
+            "{name} over \"{area}\": about {}. Press the same button again within {wait} s to download it.",
+            size(lang, megabytes)
+        ),
+        format!(
+            "{name} na obszarze \"{area}\": około {}. Naciśnij ten sam przycisk ponownie w ciągu {wait} s, żeby pobrać.",
+            size(lang, megabytes)
+        )
+    )
+}
+
 /// The panel stored the ask mark and the clip setting.
 pub fn settings_saved(lang: Lang, ask_mb: i64) -> String {
     pick!(
