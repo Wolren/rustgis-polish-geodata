@@ -115,6 +115,8 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 - `dem`, `dem-evr`, `dem-nmpt` add a model from the area: `{"area": "<layer>"}` optional.
 - The panel sets the defaults for the next click: **Model look** (0 colours, 1 classes, 2 shading),
   **3D terrain**, **Terrain scale** (0 to 20) and **Elevation model at 5 m**.
+- **Add terrain KRON86**, **Add terrain EVRF2007** and **Add surface NMPT** run the model with those
+  values in one click.
 - `rozdzielczosc` is the cell in metres (1 or 5); `look` is `colours`, `classes` or `shading`;
   `terrain` is on by default; `exaggeration` runs 0 to 20. A parameter wins over the panel.
 - A model becomes the 3D scene's ground with `map.terrain`, and the message names the height range.

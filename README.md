@@ -161,7 +161,9 @@ follows the unit's shape. Turn it off to keep the whole bounding box, and the ru
 **The elevation model: resolution, look and terrain.** The panel carries **Elevation model at 5 m**,
 **Model look** (0 colours, 1 classes, 2 shading), **3D terrain** and **Terrain scale** (0 to 20); the three
 model buttons follow those values, and a parameter overrides one for a single run:
-`{"rozdzielczosc": 5, "look": "shading", "terrain": false, "exaggeration": 2}`. One cell per five metres
+`{"rozdzielczosc": 5, "look": "shading", "terrain": false, "exaggeration": 2}`. Three buttons under
+the controls, **Add terrain KRON86**, **Add terrain EVRF2007** and **Add surface NMPT**, run the model
+with those values in one click. One cell per five metres
 shrinks the payload twenty-five times: the same Poznań box is 1 393 × 1 152 cells and 31.4 MB at 1 m,
 278 × 230 cells and 4.3 MB at 5 m. The GeoTIFF product (NMT in PL-KRON86-NH) passes through the host's own
 download, so the window stays free; the ASCII products (PL-EVRF2007-NH and NMPT) come through the plugin

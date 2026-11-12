@@ -43,6 +43,15 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// The panel button that runs this model, so its click counts as a configured run.
+    fn button(self) -> &'static str {
+        match self {
+            Kind::TerrainKron => "add-kron",
+            Kind::TerrainEvrf => "add-evr",
+            Kind::SurfaceKron => "add-nmpt",
+        }
+    }
+
     pub fn surface(self) -> bool {
         matches!(self, Kind::SurfaceKron)
     }
@@ -106,10 +115,11 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
     let mut pending = false;
     // The box names the run, so the second press confirms this exact model, not the previous one.
     let key = format!("{}:{x0},{y0},{width}x{height}", kind.coverage());
-    // A ribbon click sets no option, so it asks first; a dialog or a script that named one runs.
-    let configured = ["area", "look", "colours", "terrain", "exaggeration", "rozdzielczosc"]
-        .iter()
-        .any(|name| request.get("params").and_then(|params| params.get(name)).is_some());
+    // A ribbon click sets no option, so it asks first; a dialog, a script or the panel's button runs.
+    let configured = panel_bool(request, kind.button()) == Some(true)
+        || ["area", "look", "colours", "terrain", "exaggeration", "rozdzielczosc"]
+            .iter()
+            .any(|name| request.get("params").and_then(|params| params.get(name)).is_some());
     let name = if kind.tiff() {
         // The app downloads a GeoTIFF off the frame, so it may answer that the file is on its way.
         confirm_download(&key, &wanted, &source, megabytes, configured, lang)?;
@@ -859,6 +869,13 @@ mod tests {
         });
         assert!(terrain_wanted(&asked), "the request wins");
         assert_eq!(exaggeration(&asked), Some(2.5));
+    }
+
+    #[test]
+    fn a_panel_button_counts_as_a_configured_run() {
+        let click = json!({ "panel": { "values": { "add-kron": true } } });
+        assert_eq!(panel_bool(&click, Kind::TerrainKron.button()), Some(true));
+        assert_eq!(panel_bool(&click, Kind::TerrainEvrf.button()), None);
     }
 
     #[test]

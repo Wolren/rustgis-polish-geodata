@@ -19,6 +19,7 @@
 ### Changed
 
 - The three model buttons sit on the ribbon in the Elevation group; the Model menu is gone.
+- Three panel buttons add a model with the panel's values in one click, since a command has no form.
 - The panel's size limit and its standing Download even if large tick are one Confirm above (MB)
   slider, asking at 100 MB by default.
 

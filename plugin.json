@@ -3438,7 +3438,13 @@
       "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data.": "1 daje komórkę na metr; 5 daje komórkę na pięć metrów i dwadzieścia pięć razy mniej danych.",
       "Look": "Wygląd",
       "Colours by height, equal-interval classes, or a grey hillshade.": "Barwy według wysokości, pasma równych przedziałów albo szare cieniowanie.",
-      "The layer whose extent becomes the model. Empty uses the area layer or the selection.": "Warstwa, której zasięg staje się modelem. Puste bierze warstwę obszaru albo zaznaczenie."
+      "The layer whose extent becomes the model. Empty uses the area layer or the selection.": "Warstwa, której zasięg staje się modelem. Puste bierze warstwę obszaru albo zaznaczenie.",
+      "Add terrain KRON86": "Dodaj teren KRON86",
+      "Add terrain EVRF2007": "Dodaj teren EVRF2007",
+      "Add surface NMPT": "Dodaj powierzchnię NMPT",
+      "Adds the terrain model over the area with the panel's look and scale.": "Dodaje model terenu nad obszarem z wyglądem i skalą z panelu.",
+      "Adds the EVRF2007 terrain model, an ASCII grid.": "Dodaje model terenu EVRF2007, siatkę ASCII.",
+      "Adds the surface model, buildings and trees kept.": "Dodaje model powierzchni, z budynkami i drzewami."
     }
   },
   "panel": {
@@ -3596,6 +3602,27 @@
         "max": 20,
         "default": 1,
         "steps": true
+      },
+      {
+        "kind": "button",
+        "id": "add-kron",
+        "label": "Add terrain KRON86",
+        "command": "dem",
+        "help": "Adds the terrain model over the area with the panel's look and scale."
+      },
+      {
+        "kind": "button",
+        "id": "add-evr",
+        "label": "Add terrain EVRF2007",
+        "command": "dem-evr",
+        "help": "Adds the EVRF2007 terrain model, an ASCII grid."
+      },
+      {
+        "kind": "button",
+        "id": "add-nmpt",
+        "label": "Add surface NMPT",
+        "command": "dem-nmpt",
+        "help": "Adds the surface model, buildings and trees kept."
       }
     ]
   }
