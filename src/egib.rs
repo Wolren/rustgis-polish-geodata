@@ -17,8 +17,6 @@ use serde_json::{json, Value};
 const ULDK: &str = "https://uldk.gugik.gov.pl/";
 
 /// How many features one run may collect: a city's parcels run to thousands.
-/// The cap one register read stops at; the national tools use the same ceiling.
-pub(crate) const MAX_FEATURES: usize = 50_000;
 /// How many features one page asks for.
 const PAGE: usize = 1000;
 /// A clipped feature smaller than this in square degrees is a line on the boundary, not a shape.
@@ -60,18 +58,24 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
         return Err(text::egib_no_types(lang, &county));
     };
 
-    let cap = params
-        .get("limit")
-        .and_then(Value::as_u64)
-        .map(|limit| (limit as usize).clamp(1, MAX_FEATURES))
-        .unwrap_or(MAX_FEATURES);
+    let key = format!("dzialki-powiat:{county_code}");
+    let now = std::time::SystemTime::now();
+    // A second press inside the window confirms this county, so the run may take the ceiling.
+    let confirmed = crate::cache::pending_confirm(now).as_deref() == Some(key.as_str());
+    if confirmed {
+        crate::cache::forget_confirm();
+    }
+    let limit = crate::gate::limit(confirmed);
     let mut collection: Vec<Value> = Vec::new();
     let mut grid_warned = false;
+    let mut bytes = 0u64;
+    let mut stopped = false;
     for type_name in &types {
         let mut start = 0usize;
         let mut lat_first = false;
         loop {
             let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first)?;
+            bytes += body.len() as u64;
             let mut rows = gml::parse_features(&body, false, lang)?;
             let got = rows.len();
             // A WFS-compliant server wants the box as latitude then longitude; ask again that way.
@@ -79,19 +83,36 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
                 lat_first = true;
                 continue;
             }
+            // The first page estimates the whole run: the service's count when it answers one.
+            if start == 0 && got > 0 && !confirmed {
+                let expected = if got < PAGE {
+                    got
+                } else {
+                    count_at(&service.url, type_name, box_lon, lat_first, lang).unwrap_or(got)
+                };
+                let estimate = body.len() as f64 / got as f64 * expected as f64 / 1e6;
+                crate::gate::second_press(&key, &county, estimate, lang)?;
+            }
             if !gml::normalize_in_area(&mut rows, box_lon) && !grid_warned {
                 grid_warned = true;
                 host.notify(&text::register_grid_answer(lang, &service.name));
             }
-            rows.truncate(cap.saturating_sub(collection.len()));
             collection.extend(rows);
-            if got < PAGE || collection.len() >= cap {
+            if got < PAGE {
+                break;
+            }
+            if bytes > limit {
+                if !confirmed {
+                    // The real size crossed the mark: the next press inside the window runs it.
+                    crate::gate::second_press(&key, &county, bytes as f64 / 1e6, lang)?;
+                }
+                stopped = true;
                 break;
             }
             start += got;
             host::progress_line(&text::egib_progress(lang, collection.len()));
         }
-        if collection.len() >= cap {
+        if stopped {
             break;
         }
     }
@@ -100,12 +121,11 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
     }
 
     let name = text::egib_layer(lang, &county);
-    let capped = collection.len() >= cap;
     let geojson = json!({ "type": "FeatureCollection", "features": collection });
     host.add_layer(&name, geojson)?;
     host.notify(&text::egib_added(lang, &name, collection.len(), &county));
-    if capped {
-        host.notify(&text::egib_capped(lang, cap));
+    if stopped {
+        host.notify(&text::download_stopped_at(lang, &name, bytes as f64 / 1e6, limit as f64 / 1e6));
     }
     Ok(json!({
         "layer": name,
@@ -113,7 +133,7 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
         "teryt": county_code,
         "types": types,
         "features": collection.len(),
-        "capped": capped,
+        "stopped": stopped,
         "service": service.url,
     }))
 }
@@ -159,20 +179,34 @@ pub fn typed_for_unit(host: &mut Host, params: &Value, lang: Lang) -> Result<Val
 
     let mut notes = Vec::new();
     let mut report = |line: &str| notes.push(line.to_string());
-    // The fetch budget counts bytes, as the download tools count it: the saved limit in megabytes.
-    let limit = (crate::cache::settings().limit_mb.max(1) * 1_000_000) as u64;
-    // The typed download takes the panel's tick too, so a big unit is one decision, not a refusal.
-    let cap = if crate::cache::settings().confirm_large {
-        wfs::HARD_TOTAL
-    } else {
-        wfs::MAX_TOTAL
+    // The size goes before the first byte: the second press within two minutes confirms it.
+    let limit = match wfs::estimate(layer, bbox, None, lang) {
+        Some(megabytes) => {
+            let pressed = crate::gate::second_press(
+                &format!("pobierz-typ:{code}:{label}"),
+                &layer.name,
+                megabytes,
+                lang,
+            )?;
+            // The second press confirmed the size, so the run may take the ceiling.
+            crate::gate::limit(pressed)
+        }
+        None => crate::gate::limit(false),
     };
-    let download = wfs::fetch(layer, bbox, None, None, &mut report, lang, limit, cap)?;
+    let download = wfs::fetch(layer, bbox, None, None, &mut report, lang, limit)?;
     if download.features.is_empty() {
         return Err(text::typed_empty(lang, label, &unit));
     }
+    if download.limit_hit {
+        host.notify(&text::download_stopped_at(
+            lang,
+            label,
+            download.bytes as f64 / 1e6,
+            limit as f64 / 1e6,
+        ));
+    }
     if download.truncated {
-        host.notify(&text::typed_capped(lang, download.features.len()));
+        host.notify(&text::truncated_at(lang, label, download.features.len()));
     }
 
     // The unit's ring cuts the box result, unless the panel's checkbox was turned off.
@@ -353,18 +387,24 @@ pub fn from_register(host: &mut Host, params: &Value, lang: Lang) -> Result<Valu
         return Err(text::register_no_types(lang, &service.name));
     }
 
-    let cap = params
-        .get("limit")
-        .and_then(Value::as_u64)
-        .map(|limit| (limit as usize).clamp(1, MAX_FEATURES))
-        .unwrap_or(MAX_FEATURES);
+    let key = format!("rejestr-pobierz:{}", service.url);
+    let now = std::time::SystemTime::now();
+    // A second press inside the window confirms this service, so the run may take the ceiling.
+    let confirmed = crate::cache::pending_confirm(now).as_deref() == Some(key.as_str());
+    if confirmed {
+        crate::cache::forget_confirm();
+    }
+    let limit = crate::gate::limit(confirmed);
     let mut collection: Vec<Value> = Vec::new();
     let mut grid_warned = false;
+    let mut bytes = 0u64;
+    let mut stopped = false;
     for type_name in &types {
         let mut start = 0usize;
         let mut lat_first = false;
         loop {
             let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first)?;
+            bytes += body.len() as u64;
             let mut rows = gml::parse_features(&body, false, lang)?;
             let got = rows.len();
             // A WFS-compliant server wants the box as latitude then longitude; ask again that way.
@@ -372,19 +412,36 @@ pub fn from_register(host: &mut Host, params: &Value, lang: Lang) -> Result<Valu
                 lat_first = true;
                 continue;
             }
+            // The first page estimates the whole run: the service's count when it answers one.
+            if start == 0 && got > 0 && !confirmed {
+                let expected = if got < PAGE {
+                    got
+                } else {
+                    count_at(&service.url, type_name, box_lon, lat_first, lang).unwrap_or(got)
+                };
+                let estimate = body.len() as f64 / got as f64 * expected as f64 / 1e6;
+                crate::gate::second_press(&key, &service.name, estimate, lang)?;
+            }
             if !gml::normalize_in_area(&mut rows, box_lon) && !grid_warned {
                 grid_warned = true;
                 host.notify(&text::register_grid_answer(lang, &service.name));
             }
-            rows.truncate(cap.saturating_sub(collection.len()));
             collection.extend(rows);
-            if got < PAGE || collection.len() >= cap {
+            if got < PAGE {
+                break;
+            }
+            if bytes > limit {
+                if !confirmed {
+                    // The real size crossed the mark: the next press inside the window runs it.
+                    crate::gate::second_press(&key, &service.name, bytes as f64 / 1e6, lang)?;
+                }
+                stopped = true;
                 break;
             }
             start += got;
             host::progress_line(&text::egib_progress(lang, collection.len()));
         }
-        if collection.len() >= cap {
+        if stopped {
             break;
         }
     }
@@ -392,19 +449,18 @@ pub fn from_register(host: &mut Host, params: &Value, lang: Lang) -> Result<Valu
         return Err(text::register_no_features(lang, &service.name));
     }
     let name = text::register_layer(lang, &service.name);
-    let capped = collection.len() >= cap;
     let geojson = json!({ "type": "FeatureCollection", "features": collection });
     host.add_layer(&name, geojson)?;
     host.notify(&text::register_added(lang, &name, collection.len()));
-    if capped {
-        host.notify(&text::egib_capped(lang, cap));
+    if stopped {
+        host.notify(&text::download_stopped_at(lang, &name, bytes as f64 / 1e6, limit as f64 / 1e6));
     }
     Ok(json!({
         "layer": name,
         "service": service.url,
         "types": types,
         "features": collection.len(),
-        "capped": capped,
+        "stopped": stopped,
     }))
 }
 
@@ -561,6 +617,23 @@ fn fetch_page(
         Ok(body) => Ok(body),
         Err(_) => http::fetch(&page_url_v1(url, type_name, box_lon, count, start, lat_first), 110, lang),
     }
+}
+
+/// The count the service reports for the type and box, when it answers a hits request.
+fn count_at(url: &str, type_name: &str, box_lon: [f64; 4], lat_first: bool, lang: Lang) -> Option<usize> {
+    let box_text = box_text(box_lon, lat_first);
+    for (version, key) in [("2.0.0", "TYPENAMES"), ("1.1.0", "TYPENAME")] {
+        let address = format!(
+            "{url}?SERVICE=WFS&VERSION={version}&REQUEST=GetFeature&{key}={}&SRSNAME=EPSG:4326&RESULTTYPE=hits&BBOX={box_text}",
+            encode(type_name)
+        );
+        if let Ok(body) = http::fetch(&address, 60, lang) {
+            if let Some(count) = crate::wfs::hits_of(&body) {
+                return Some(count);
+            }
+        }
+    }
+    None
 }
 
 /// A box in the order the request wants: longitude first, or latitude first for a WFS-compliant server.

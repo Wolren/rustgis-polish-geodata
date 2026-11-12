@@ -96,23 +96,6 @@ pub fn levels(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, Str
         [box_lon[0], box_lon[1], box_lon[2], box_lon[3]]
     };
 
-    let settings = crate::cache::settings();
-    let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false) || settings.confirm_large;
-    let no_limit = params.get("nolimit").and_then(Value::as_bool).unwrap_or(false);
-    let cap = if no_limit {
-        usize::MAX
-    } else if confirm {
-        wfs::HARD_TOTAL
-    } else {
-        wfs::MAX_TOTAL
-    };
-    // The request's own number wins, then the saved limit; zero means no byte limit.
-    let asked_mb = crate::number::of(&params, "limit_mb").unwrap_or(settings.limit_mb);
-    let limit = if asked_mb <= 0 {
-        u64::MAX
-    } else {
-        (asked_mb * 1_000_000) as u64
-    };
     // The scope and the name go to the service as one filter, so no page window cuts the answer.
     let wanted_name = params
         .get("filtr")
@@ -121,20 +104,23 @@ pub fn levels(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, Str
         .map(str::trim)
         .filter(|value| !value.is_empty());
     let filter = register_filter(wanted_level.as_str(), (!whole_country).then_some(scope.as_str()), wanted_name);
-    // Warn before the first page when the scope holds more than one run may take.
-    if !no_limit && !layer.unfiltered {
-        if let Some(wanted) = crate::tool::counted(layer, bbox, filter.as_deref(), lang) {
-            if wanted > cap {
-                host::progress_line(&text::over_budget(
-                    lang, &label, wanted, cap, confirm, &layer.name, true, true,
-                ));
-            }
+    // A command has no form to tick, so the size is confirmed by a second press of the same button.
+    let limit = match wfs::estimate(layer, bbox, filter.as_deref(), lang) {
+        Some(megabytes) => {
+            let pressed = crate::gate::second_press(
+                &format!("granice:{wanted_level}:{scope}"),
+                &layer.name,
+                megabytes,
+                lang,
+            )?;
+            crate::gate::limit(pressed)
         }
-    }
+        None => crate::gate::limit(false),
+    };
     host::progress_line(&text::levels_reading(lang, label));
     let mut report = |line: &str| host::progress_line(line);
     let download = match filter {
-        Some(filter) => wfs::fetch(layer, bbox, None, Some(&filter), &mut report, lang, limit, cap)?,
+        Some(filter) => wfs::fetch(layer, bbox, None, Some(&filter), &mut report, lang, limit)?,
         None => {
             let [west, south, east, north] = bbox;
             let area_box = json!({
@@ -148,7 +134,7 @@ pub fn levels(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, Str
                     }
                 }]
             });
-            wfs::fetch(layer, bbox, Some(&area_box), None, &mut report, lang, limit, cap)?
+            wfs::fetch(layer, bbox, Some(&area_box), None, &mut report, lang, limit)?
         }
     };
     if download.features.is_empty() {
@@ -306,14 +292,7 @@ pub fn tool(request: &Value, lang: Lang) -> Result<Value, String> {
         Some(code)
     };
 
-    let settings = crate::cache::settings();
-    let cap = if settings.confirm_large { wfs::HARD_TOTAL } else { wfs::MAX_TOTAL };
-    let asked_mb = crate::number::of(&params, "limit_mb").unwrap_or(settings.limit_mb);
-    let limit = if asked_mb <= 0 {
-        u64::MAX
-    } else {
-        (asked_mb * 1_000_000) as u64
-    };
+    let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false);
     // The scope code and the typed name go to the service as one filter, so the answer is complete.
     let wanted_name = params
         .get("filtr")
@@ -321,6 +300,16 @@ pub fn tool(request: &Value, lang: Lang) -> Result<Value, String> {
         .map(str::trim)
         .filter(|value| !value.is_empty());
     let filter = register_filter(&level, scope_code.as_deref(), wanted_name);
+    // The size goes before the first byte: a run over the mark stops and names the tick.
+    if let Some(megabytes) = wfs::estimate(layer, bbox, filter.as_deref(), lang) {
+        crate::gate::check(&layer.name, megabytes, confirm, lang)?;
+    }
+    // The form's own number wins, then the mark, so a script can raise one run.
+    let limit = match crate::number::of(&params, "limit_mb") {
+        Some(mb) if mb > 0 => (mb as f64 * 1e6) as u64,
+        Some(_) => u64::MAX,
+        None => crate::gate::limit(confirm),
+    };
     let country = json!({
         "type": "FeatureCollection",
         "features": [{
@@ -334,7 +323,7 @@ pub fn tool(request: &Value, lang: Lang) -> Result<Value, String> {
     });
     let area = filter.is_none().then_some(&country);
     let mut report = |line: &str| host::progress_line(line);
-    let download = wfs::fetch(layer, bbox, area, filter.as_deref(), &mut report, lang, limit, cap)?;
+    let download = wfs::fetch(layer, bbox, area, filter.as_deref(), &mut report, lang, limit)?;
 
     let filter = params
         .get("filtr")
@@ -384,9 +373,9 @@ pub fn tool(request: &Value, lang: Lang) -> Result<Value, String> {
     };
     crate::cache::remember_scope(&level, &scope, &filter.clone().unwrap_or_default());
     let mut messages = vec![text::count_size(lang, &name, kept.len(), download.bytes)];
-    // The cap message only when the cap cut the run; a slow or failed cell is not a cap stop.
-    if download.truncated && arrived >= cap {
-        messages.push(text::truncated_at(lang, &name, cap, settings.confirm_large));
+    // A slow run or a service that pages no further stops short of the area.
+    if download.truncated {
+        messages.push(text::truncated_at(lang, &name, arrived));
     }
     Ok(json!({
         "layers": [{ "name": name, "geojson": json!({ "type": "FeatureCollection", "features": kept }) }],

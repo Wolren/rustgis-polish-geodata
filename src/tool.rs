@@ -13,17 +13,10 @@ use crate::cache;
 use crate::catalog;
 use crate::filter;
 use crate::host;
-use crate::http;
 use crate::sheets;
 use crate::text::{self, Lang};
 use crate::wfs;
 use serde_json::{json, Value};
-
-/// The cap any confirmed run stops at, whatever the panel's slider says.
-const HARD_MB: f64 = 256.0;
-/// The size limit the tool form offers, in megabytes; zero means no byte limit at all.
-const MIN_MB: i64 = 0;
-const MAX_MB: i64 = 1_000_000;
 
 pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
     // The sheet downloader and the register update name no dataset, so they run before `dane`.
@@ -84,43 +77,34 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
         return Err(text::area_outside_poland(lang, area));
     }
 
-    // A tool request carries no panel: the form's checkboxes arrive as parameters.
+    // A tool request carries no panel: the form's tick arrives as a parameter, as the box always does.
     let clear = params.get("clear").and_then(Value::as_bool).unwrap_or(false);
-    // The panel's checkbox and slider set the default; the form's tick covers one run.
-    let settings = cache::settings();
-    let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false) || settings.confirm_large;
+    let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false);
     // The cache goes before the first request, so the click that asked for fresh data gets it.
     let cleared = if clear { cache::clear().ok() } else { None };
 
-    // The no-ceiling tick takes every feature; the cache and the byte limit still apply.
-    let no_limit = params.get("nolimit").and_then(Value::as_bool).unwrap_or(false);
-    let cap = feature_cap(no_limit, confirm);
-    // Warn before the first page when the area holds more than one run may take.
-    let has_confirm = params.get("confirm").is_some();
-    let has_nolimit = params.get("nolimit").is_some();
-    if let Some(warning) = pre_check(
-        layer, area, features_of_area, bbox, lang, cap, confirm, no_limit, has_confirm, has_nolimit,
-    ) {
-        host::progress_line(&warning);
+    // The polygon the service filters with, shared by the count, the sample and the download.
+    let filter = if layer.bbox_crs || !inside {
+        None
+    } else {
+        filter::polygon_filter(layer, features_of_area).ok()
+    };
+    // The size goes before the first byte: a run over the mark stops and names the tick.
+    if let Some(megabytes) = wfs::estimate(layer, bbox, filter.as_deref(), lang) {
+        crate::gate::check(&layer.name, megabytes, confirm, lang)?;
     }
 
-    // The form's own number wins, then the panel's slider, so the pane that refuses can raise it.
-    let asked_mb = crate::number::of(&params, "limit_mb")
-        .map(|mb| mb.clamp(MIN_MB, MAX_MB) as f64)
-        .unwrap_or(settings.limit_mb as f64);
-    // A zero asks for no byte limit; the feature cap still guards the layer the tool returns.
-    let limit = if asked_mb == 0.0 {
-        u64::MAX
-    } else if confirm {
-        (HARD_MB.max(asked_mb) * 1e6) as u64
-    } else {
-        (asked_mb * 1e6) as u64
+    // The form's own number wins, then the mark, so a script can raise one run.
+    let limit = match crate::number::of(&params, "limit_mb") {
+        Some(mb) if mb > 0 => (mb as f64 * 1e6) as u64,
+        Some(_) => u64::MAX,
+        None => crate::gate::limit(confirm),
     };
     let download = {
         let mut report = |text: &str| host::progress_line(text);
         // A world rectangle filter returns nothing from the Polish services: the box alone does.
         let polygon = if inside { Some(features_of_area) } else { None };
-        wfs::fetch(layer, bbox, polygon, None, &mut report, lang, limit, cap)?
+        wfs::fetch(layer, bbox, polygon, None, &mut report, lang, limit)?
     };
     let megabytes = download.bytes as f64 / 1e6;
     if download.features.is_empty() {
@@ -133,26 +117,20 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
         messages.push(text::cache_cleared(lang, files, bytes as f64 / 1e6));
     }
     messages.push(text::count_size(lang, layer.name, total, download.bytes));
+    let mark = crate::cache::settings().ask_mb as f64;
     if download.limit_hit && !confirm {
-        messages.push(text::download_too_big(
-            lang,
-            layer.name,
-            megabytes,
-            asked_mb,
-            HARD_MB.max(asked_mb),
-        ));
+        messages.push(text::download_too_big(lang, layer.name, megabytes, mark));
     }
-    if download.limit_hit {
+    if download.limit_hit && confirm {
         messages.push(text::download_stopped_at(
             lang,
             layer.name,
             megabytes,
-            limit as f64 / 1e6,
-            HARD_MB.max(asked_mb),
+            crate::gate::CEILING_MB,
         ));
     }
     if download.truncated {
-        messages.push(text::truncated_at(lang, layer.name, cap, confirm));
+        messages.push(text::truncated_at(lang, layer.name, total));
     }
     if download.failed > 0 {
         messages.push(text::shortfall(lang, download.failed));
@@ -168,90 +146,6 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
         "layers": [{ "name": layer.name, "geojson": collection }],
         "messages": messages
     }))
-}
-
-/// The features one run may return: 10 000, 50 000 when confirmed, every one when asked.
-fn feature_cap(no_limit: bool, confirm: bool) -> usize {
-    if no_limit {
-        usize::MAX
-    } else if confirm {
-        wfs::HARD_TOTAL
-    } else {
-        wfs::MAX_TOTAL
-    }
-}
-
-/// The count the service reports for the area, before the first page.
-pub(crate) fn counted(layer: &catalog::WfsLayer, bbox: [f64; 4], filter: Option<&str>, lang: Lang) -> Option<usize> {
-    let body = http::fetch(&hits_url(layer, bbox, filter), 60, lang).ok()?;
-    hits_of(&body)
-}
-
-/// The GetFeature address that asks only how many features the area holds.
-fn hits_url(layer: &catalog::WfsLayer, bbox: [f64; 4], filter: Option<&str>) -> String {
-    let mut url = format!(
-        "{}?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME={}&SRSNAME=EPSG:4326&RESULTTYPE=hits",
-        layer.url, layer.type_name
-    );
-    match filter {
-        // GUGiK refuses BBOX and FILTER in one request, so the polygon replaces the box.
-        Some(filter) => {
-            url.push_str("&FILTER=");
-            url.push_str(filter);
-        }
-        None => {
-            url.push_str(&format!(
-                "&BBOX={:.6},{:.6},{:.6},{:.6}",
-                bbox[0], bbox[1], bbox[2], bbox[3]
-            ));
-            // The KINR address service counts nothing without the CRS on the box.
-            if layer.bbox_crs {
-                url.push_str(",EPSG:4326");
-            }
-        }
-    }
-    url
-}
-
-/// The count a `RESULTTYPE=hits` answer carries, when it carries one.
-fn hits_of(body: &str) -> Option<usize> {
-    let key = "numberOfFeatures=\"";
-    let start = body.find(key)? + key.len();
-    let rest = &body[start..];
-    rest[..rest.find('"')?].parse().ok()
-}
-
-/// Refuses a run that would stop at the feature cap, and names the tick that lifts it.
-fn pre_check(
-    layer: &catalog::WfsLayer,
-    area: &str,
-    collection: &Value,
-    bbox: [f64; 4],
-    lang: Lang,
-    cap: usize,
-    confirm: bool,
-    no_limit: bool,
-    has_confirm: bool,
-    has_nolimit: bool,
-) -> Option<String> {
-    // A service that ignores the area has no count to trust: the fetch cuts it.
-    if no_limit || layer.unfiltered {
-        return None;
-    }
-    let filter = if layer.bbox_crs {
-        None
-    } else {
-        filter::polygon_filter(layer, collection).ok()
-    };
-    let Some(wanted) = counted(layer, bbox, filter.as_deref(), lang) else {
-        return None;
-    };
-    if wanted > cap {
-        return Some(text::over_budget(
-            lang, area, wanted, cap, confirm, &layer.name, has_confirm, has_nolimit,
-        ));
-    }
-    None
 }
 
 /// The bounding box of a FeatureCollection's geometry, `[west, south, east, north]`.
@@ -346,30 +240,4 @@ mod tests {
         assert!(english.contains("was not passed in"), "{english}");
         assert!(polish.contains("nie przekazano"), "{polish}");
     }
-
-    #[test]
-    fn a_count_over_the_cap_names_the_tick() {
-        let msg = crate::text::over_budget(Lang::En, "Area", 11_058, 10_000, false, "Punkty adresowe", true, true);
-        assert!(msg.contains("Download even if large"), "{msg}");
-        assert!(msg.contains("No feature ceiling"), "{msg}");
-        let over = crate::text::over_budget(Lang::En, "Area", 60_000, 50_000, true, "Punkty adresowe", true, true);
-        assert!(over.contains("No feature ceiling"), "{over}");
-        assert!(!over.contains("Download even if large"), "{over}");
-    }
-
-    #[test]
-    fn a_hits_answer_carries_the_count() {
-        let body = "<wfs:FeatureCollection numberOfFeatures=\"54267\"></wfs:FeatureCollection>";
-        assert_eq!(hits_of(body), Some(54_267));
-        assert_eq!(hits_of("<ServiceException/>"), None);
-    }
-
-    #[test]
-    fn a_no_ceiling_run_takes_every_feature() {
-        assert_eq!(feature_cap(true, false), usize::MAX);
-        assert_eq!(feature_cap(true, true), usize::MAX);
-        assert_eq!(feature_cap(false, false), wfs::MAX_TOTAL);
-        assert_eq!(feature_cap(false, true), wfs::HARD_TOTAL);
-    }
-
 }

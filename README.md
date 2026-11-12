@@ -9,7 +9,7 @@ downloaded as editable layers.
 | WCS coverages | 8 GUGiK coverages: three orthophoto series and five terrain or surface models, as a raster of the area |
 | Vector download | 106 WFS datasets and 162 sheet indexes, as layers with progress and Cancel |
 | Protected areas | 15 GDOŚ types: national parks, reserves, Natura 2000, landscape parks |
-| County parcels | `dzialki-powiat`: the county's own EGiB, paged to 50 000 features |
+| County parcels | `dzialki-powiat`: the county's own EGiB, paged into one layer, bounded by bytes |
 | Any register service | `rejestr-pobierz`: a WFS from the register by id, one bounded request per type |
 | Service register | 3 296 proved addresses, 1 742 WMS from 570 institutions and 1 554 WFS, with an update tool |
 | Area | from the view, a box, a GeoJSON shape, or a gmina, powiat, voivodeship, obręb or city |
@@ -131,26 +131,26 @@ at.
 
 | Limit | Value |
 | --- | --- |
-| Features per download | 10 000, 50 000 when confirmed, no limit with the tick |
-| Size limit | 25 MB, the panel slider sets 5 to 500 MB |
-| Hard ceiling | 256 MB |
+| Confirm mark | 50 MB by default, the panel slider sets 5 to 500 MB |
+| Hard ceiling | 256 MB, with the confirmation tick |
 
-A run that meets a limit stops there: the answer warns, names the limit and the tick that raises it,
-and the layer holds what came. A city's parcels weigh about 9 MB, measured on Warsaw: 5 248 parcels.
-An area the service counts at zero stops before the first page.
+A run estimated over the mark stops before its first page. The answer names the size, the mark and
+the form's **Confirm a large download** tick, and the rerun with the tick downloads. The estimate
+comes from the service's own count and one sampled page, so the number is the service's weight, not
+a guess from the area. A confirmed run stops at 256 MB, and the notice says where it stopped. There
+is no feature cap: the bytes bound every run, so a layer of small features takes as many as fit. A
+city's parcels weigh about 9 MB, measured on Warsaw: 5 248 parcels. An area the service counts at
+zero stops before the first page. Only addresses, streets, parcels and buildings keep a small box;
+every other layer downloads over a whole voivodeship or wider.
 
-One run takes 10 000 features and 25 MB by default. The tool form carries **Size limit (MB)**,
-**Download even if large** and **No feature ceiling**. The field takes any number, and **0 removes the
-byte limit**: a whole-country run of `Granice gmin` at 0 brought all 2 479 gminy, 109 MB decompressed,
-in 34 seconds. **Download even if large** raises both: 50 000 features, and the greater of 256 MB and the
-size slider, which ends at 500 MB. **No feature ceiling** takes every feature in the area, with no cap.
+The tool form carries **Confirm a large download**. The tick raises a run to the 256 MB ceiling; the
+panel's mark sets when the tick is asked. A whole-country run of `Granice gmin` at the tick is
+2 479 gminy, 109 MB decompressed, in 34 seconds.
 
-Before the first page, the tool asks the service for a count when the run could hit the cap. Over
-the cap, it refuses and names both ticks. The run also stops at the feature cap (10 000, 50 000
-with **Download even if large**, no cap with **No feature ceiling**) or at the byte limit, and the
-notice says where it
-stopped. Only addresses, streets, parcels and buildings keep a small box; every other layer downloads
-over a whole voivodeship or wider.
+A command has no form to tick, so the elevation model, a WCS coverage, a typed unit download and the
+county parcels ask for a second press of the same button within two minutes. The elevation model and
+the WCS coverage name their size first; a typed unit weighs the service's count before it fetches.
+A county run stops at the byte budget, and a second press finishes it.
 
 The WFS filter returns whole features that touch the area. **Clip to layer** cuts them with the
 built-in Clip and replaces the layer with the result.
@@ -166,7 +166,8 @@ products (PL-EVRF2007-NH and NMPT) come through the plugin and hold the window f
 transfer, which the 5 m switch shortens from about sixteen seconds to about two.
 
 **Administrative boundaries, the guided way.** The Downloads group carries **Administrative boundaries**, a
-tool form: **Level**, **Voivodeship** as a dropdown of 16, **Powiat or gmina**, a name filter and a size limit. The host
+tool form: **Level**, **Voivodeship** as a dropdown of 16, **Powiat or gmina**, a name filter and the
+confirm tick. The host
 allows 64 choices in a dropdown, so the 380 powiaty and 2 479 gminy cannot be a list there. Leave **Powiat or
 gmina** empty and the unit you picked in the panel's **Administrative unit** tree is used, where all 2 900 have
 live search; a name or a TERYT code also works.
@@ -183,7 +184,7 @@ live search; a name or a TERYT code also works.
 | One gmina | a code | `{"poziom": "gminy", "zakres": "1464011"}` | 1 |
 
 The name filter runs **on the service**, not after the download, so it is complete however large the
-level is: `{"poziom": "gminy", "zakres": "kraj", "filtr": "między", "limit_mb": 0}` answers 7 gminy from
+level is: `{"poziom": "gminy", "zakres": "kraj", "filtr": "między"}` answers 7 gminy from
 1 MB instead of scanning the country. Polish letters work, and a plain `miedzy` reaches `między` because
 four case spellings and the accented readings are all tried. A scope fragment that fits several units
 answers with the matches and their codes instead of guessing.
@@ -265,8 +266,8 @@ built: 1 742 WMS from 570 institutions and 1 554 WFS. Three roads to them:
   starts where the map is.
 - **Commands `bdot500` and `gesut`:** the gmina or county chosen in the panel, a code you pass, or
   under the view, one click. The command takes the most specific register service: the gmina's, then
-  the county's, then the national K-GESUT. A unit with only a WFS is read from its own service, up to
-  50 000 features.
+  the county's, then the national K-GESUT. A unit with only a WFS is read from its own service,
+  bounded by the byte budget.
 - **Tool Download from the register > Level crossings:** the ten level-crossing services, PKP PLK
   included, under one picker.
 
@@ -308,7 +309,7 @@ commands, the limits and the download tools while the plugin is on.
 
 ## Limits
 
-- A download ends at 10 000 features, 50 000 with Download even if large, or no ceiling with No feature ceiling.
+- A download has no feature cap: the bytes bound it. A run estimated over the confirm mark stops before its first page, with the mark at 50 MB and the confirmed run at 256 MB.
 - A WCS coverage at a cell finer than its 12 s budget allows is refused; the message names the cell that fits.
 - The clip cuts by the boundary's polygons. A download filter carries up to four of the area's
   rings; a shape with more narrows to its box and says so.

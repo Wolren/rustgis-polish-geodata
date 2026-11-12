@@ -28,8 +28,6 @@ const SKIPPED: &str = "pominieto";
 const FAILED: &str = "blad: ";
 /// Files fetched at once: a big run is many independent files on one host.
 const WORKERS: usize = 4;
-/// Above this many megabytes a run needs the form's confirmation, not a surprise.
-const LARGE_MB: f64 = 500.0;
 
 /// One feature's file: what the run fetches, and what its report row names.
 struct Sheet {
@@ -51,6 +49,12 @@ struct Row {
     url: String,
     bytes: u64,
     status: String,
+}
+
+/// The refusal a run over the mark carries: the size, the mark, and the tick that confirms it.
+fn refusal(files: usize, megabytes: f64, mark: i64, confirm: bool, lang: Lang) -> Option<String> {
+    (megabytes > mark as f64 && !confirm)
+        .then(|| text::sheets_unconfirmed(lang, files, megabytes, mark as f64))
 }
 
 /// Downloads every file the sheet index lists into the folder, and writes the report.
@@ -80,13 +84,10 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
     let entries = plan(collection);
     let total = ready(&entries, layer, lang)?;
     let (files, megabytes) = estimate(&entries);
-    if megabytes > LARGE_MB
-        && !params
-            .get("confirm")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-    {
-        return Err(text::sheets_unconfirmed(lang, files, megabytes, LARGE_MB));
+    let mark = crate::cache::settings().ask_mb;
+    let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false);
+    if let Some(refusal) = refusal(files, megabytes, mark, confirm, lang) {
+        return Err(refusal);
     }
     host::progress_line(&text::sheets_estimate(lang, files, megabytes));
 
@@ -395,15 +396,11 @@ mod tests {
         let (files, megabytes) = estimate(&entries);
         assert_eq!(files, 12);
         assert!((megabytes - 6000.0).abs() < 0.1, "{megabytes}");
-        let request = json!({
-            "id": "pobierz-arkusze",
-            "params": { "folder": std::env::temp_dir().join("polish-geodata-refused").display().to_string(), "skorowidz": "sheets" },
-            "layers": { "sheets": collection },
-            "lang": "en",
-        });
-        let error = run(&request, Lang::En).unwrap_err();
+        let error = refusal(files, megabytes, 50, false, Lang::En).expect("a refusal over the mark");
         assert!(error.contains("6.0 GB"), "{error}");
-        assert!(error.contains("Download anyway"), "{error}");
+        assert!(error.contains("Confirm a large download"), "{error}");
+        assert!(refusal(files, megabytes, 50, true, Lang::En).is_none(), "the tick confirms it");
+        assert!(refusal(files, 40.0, 50, false, Lang::En).is_none(), "under the mark");
     }
 
     #[test]

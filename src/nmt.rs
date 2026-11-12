@@ -5,8 +5,8 @@
 //! is 1 m. PL-KRON86-NH travels as GeoTIFF and RustGIS downloads it on its own; the ASCII systems
 //! come back through this program, which writes the `.prj` the grid needs to be placed.
 //!
-//! A command holds the window while it runs, so the ASCII grid's area is measured first: GUGiK
-//! moved 99.5 MB in 50 s (measured 2026-10-27), and one click may hold the window for 12 s.
+//! A command holds the window while it runs, so a grid over the ask mark stops at the estimate and
+//! asks for a second press: GUGiK moved 99.5 MB in 50 s (measured 2026-10-27).
 
 use crate::cache;
 use crate::gk92;
@@ -27,11 +27,6 @@ const SURFACE_ASCII: &str =
 /// Bytes one cell costs on the wire: float32 GeoTIFF, and the text an ASCII grid writes.
 const TIFF_BYTES: f64 = 4.0;
 const ASCII_BYTES: f64 = 19.6;
-/// Download speeds measured against GUGiK: 256 MB of GeoTIFF in 43 s, 99.5 MB of ASCII in 50 s.
-const TIFF_BYTES_PER_SECOND: f64 = 5.9e6;
-const ASCII_BYTES_PER_SECOND: f64 = 2.0e6;
-/// One click may hold the window this long. The download is not interruptible.
-const BUDGET_SECONDS: f64 = 12.0;
 /// GUGiK drops a TLS connection now and then: one request in three failed this way (2026-10-27).
 const ATTEMPTS: u32 = 3;
 const RETRY_PAUSE: std::time::Duration = std::time::Duration::from_secs(1);
@@ -86,14 +81,6 @@ impl Kind {
             ASCII_BYTES
         }
     }
-
-    fn bytes_per_second(self) -> f64 {
-        if self.tiff() {
-            TIFF_BYTES_PER_SECOND
-        } else {
-            ASCII_BYTES_PER_SECOND
-        }
-    }
 }
 
 /// Adds the elevation model of the area, or says what the area needs.
@@ -113,14 +100,15 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
     let cells = f64::from(width) * f64::from(height);
     let grid_cells = cells / f64::from(cell * cell);
     let bytes = grid_cells * kind.bytes_per_cell();
-    let seconds = bytes / kind.bytes_per_second();
-
     let wanted = text::nmt_layer_name(kind.surface(), kind.datum(), cell);
     let address = url_at(kind, x0, y0, width, height, cell);
     let mut megabytes = bytes / 1e6;
     let mut pending = false;
+    // The box names the run, so the second press confirms this exact model, not the previous one.
+    let key = format!("{}:{x0},{y0},{width}x{height}", kind.coverage());
     let name = if kind.tiff() {
         // The app downloads a GeoTIFF off the frame, so it may answer that the file is on its way.
+        crate::gate::second_press(&key, &wanted, megabytes, lang)?;
         let answer = attempts(|| host.call("layer.addUrl", json!({ "url": address, "name": wanted })))?;
         pending = answer.get("pending").and_then(Value::as_bool) == Some(true);
         if pending {
@@ -134,24 +122,11 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
             kind.coverage()
         ));
         if file.exists() {
-            // The grid is already on disk: the click costs no download, so no budget either.
+            // The grid is already on disk: the click costs no download, so no ask either.
             megabytes = file.metadata().map(|meta| meta.len()).unwrap_or(0) as f64 / 1e6;
         } else {
-            // A big grid is measured first: the second press within two minutes downloads it.
-            if seconds > BUDGET_SECONDS {
-                let key = format!("{}:{x0},{y0},{width}x{height}", kind.coverage());
-                if cache::dem_confirm(std::time::SystemTime::now()).as_deref() != Some(key.as_str()) {
-                    cache::remember_dem_confirm(&key, std::time::SystemTime::now());
-                    return Err(text::nmt_confirm_box(
-                        lang,
-                        cells,
-                        megabytes,
-                        seconds,
-                        cache::CONFIRM_SECONDS,
-                    ));
-                }
-            }
-            cache::forget_dem_confirm();
+            // A grid over the mark asks first: the second press within two minutes downloads it.
+            crate::gate::second_press(&key, &wanted, megabytes, lang)?;
             megabytes = http::download(&address, &file, 110, lang)? as f64 / 1e6;
         }
         // An ASCII grid carries no CRS, so the sidecar places it.
@@ -807,13 +782,13 @@ mod tests {
     }
 
     #[test]
-    fn the_budget_matches_the_measured_speed() {
-        // 4 by 4 km as GeoTIFF is 64 MB, about 11 s at 5.9 MB/s.
+    fn a_4_km_box_is_over_the_mark_in_both_formats() {
+        // 4 by 4 km as GeoTIFF is 64 MB, so the click asks before it downloads.
         let cells = 16_000_000.0;
-        let seconds = cells * TIFF_BYTES / TIFF_BYTES_PER_SECOND;
-        assert!(seconds < BUDGET_SECONDS && seconds > 10.0, "{seconds}");
-        // The same area as ASCII is 313 MB and over four minutes, so it is refused first.
-        let ascii = cells * ASCII_BYTES / ASCII_BYTES_PER_SECOND;
-        assert!(ascii > BUDGET_SECONDS * 10.0, "{ascii}");
+        let tiff = cells * TIFF_BYTES / 1e6;
+        assert!(tiff > 50.0, "{tiff}");
+        // The same area as ASCII is 313 MB, six times the mark.
+        let ascii = cells * ASCII_BYTES / 1e6;
+        assert!(ascii > 300.0, "{ascii}");
     }
 }

@@ -27,10 +27,6 @@ const HEAVY_BYTES: u64 = 30_000;
 /// The page size once features are heavy.
 const LIGHT_PAGE: usize = 50;
 const BUDGET_SECS: u64 = 240;
-/// One download stops at this many features unless the user confirms a larger run.
-pub const MAX_TOTAL: usize = 10_000;
-/// The ceiling a confirmed run may reach, so one click cannot ask for a country-wide layer.
-pub const HARD_TOTAL: usize = 50_000;
 /// Above this width or height, an area is split into four cells fetched at once.
 const SPLIT_SPAN: f64 = 1.5;
 
@@ -85,7 +81,6 @@ pub fn fetch(
     report: &mut dyn FnMut(&str),
     lang: Lang,
     limit: u64,
-    cap: usize,
 ) -> Result<Download, String> {
     if ![bbox[0], bbox[1], bbox[2], bbox[3]]
         .iter()
@@ -96,7 +91,7 @@ pub fn fetch(
     // A service that ignores spatial filters answers the whole set: fetch it once, cut it here.
     if layer.unfiltered {
         let srs = if layer.grid_reply { Srs::Grid } else { Srs::LonLat };
-        let mut download = gather(layer, bbox, None, report, lang, srs, limit, cap)?;
+        let mut download = gather(layer, bbox, None, report, lang, srs, limit)?;
         download.fallback = None;
         download.unfiltered = true;
         return Ok(download);
@@ -116,13 +111,13 @@ pub fn fetch(
         }),
     };
     let polygon = given.or(polygon);
-    let mut download = match gather(layer, bbox, polygon.as_deref(), report, lang, Srs::LonLat, limit, cap) {
+    let mut download = match gather(layer, bbox, polygon.as_deref(), report, lang, Srs::LonLat, limit) {
         Ok(download) => download,
         // A decimated boundary can be self-intersecting, and the service then refuses the filter.
         Err(error) if polygon.is_some() && is_shapes_refusal(&error) => {
             report(&text::filter_fell_back(lang));
             fallback = Some(filter::ShapeProblem::TooLong);
-            gather(layer, bbox, None, report, lang, Srs::LonLat, limit, cap)?
+            gather(layer, bbox, None, report, lang, Srs::LonLat, limit)?
         }
         Err(error) => return Err(error),
     };
@@ -130,7 +125,7 @@ pub fn fetch(
     if download.features.is_empty() && download.failed == 0 && !filtered {
         // The address and street service answers an empty collection outside the national grid.
         let grid = area.and_then(|collection| filter::polygon_filter_grid(layer, collection).ok());
-        if let Ok(retry) = gather(layer, bbox, grid.as_deref(), report, lang, Srs::Grid, limit, cap) {
+        if let Ok(retry) = gather(layer, bbox, grid.as_deref(), report, lang, Srs::Grid, limit) {
             if !retry.features.is_empty() {
                 download = retry;
             }
@@ -149,7 +144,6 @@ fn gather(
     lang: Lang,
     srs: Srs,
     limit: u64,
-    cap: usize,
 ) -> Result<Download, String> {
     let areas = areas_of(layer, bbox, polygon.is_some());
     report(&text::split_areas(lang, layer.name, areas.len()));
@@ -158,7 +152,7 @@ fn gather(
     let budget = (limit / areas.len().max(1) as u64).max(1);
     let mut cells: Vec<Cell> = Vec::new();
     if areas.len() == 1 {
-        cells.push(fetch_cell(layer, areas[0], polygon, report, lang, srs, budget, cap));
+        cells.push(fetch_cell(layer, areas[0], polygon, report, lang, srs, budget));
     } else {
         let total = areas.len();
         let (sender, receiver) = std::sync::mpsc::channel();
@@ -167,7 +161,7 @@ fn gather(
                 let sender = sender.clone();
                 let area = *area;
                 scope.spawn(move || {
-                    let done = fetch_cell(layer, area, polygon, &mut |_: &str| {}, lang, srs, budget, cap);
+                    let done = fetch_cell(layer, area, polygon, &mut |_: &str| {}, lang, srs, budget);
                     let _ = sender.send((index, done));
                 });
             }
@@ -176,7 +170,7 @@ fn gather(
             for (index, cell) in receiver {
                 // A cell the parallel burst dropped gets one more pass, alone on the wire.
                 let cell = if cell.answered == 0 && cell.first_error.is_some() {
-                    fetch_cell(layer, areas[index], polygon, report, lang, srs, budget, cap)
+                    fetch_cell(layer, areas[index], polygon, report, lang, srs, budget)
                 } else {
                     cell
                 };
@@ -234,11 +228,90 @@ fn gather(
     if layer.unfiltered {
         features.retain(|feature| touches(feature, bbox));
     }
-    if features.len() > cap {
-        features.truncate(cap);
-        truncated = true;
-    }
     Ok(Download { features, truncated, bytes, limit_hit, failed, fallback: None, unfiltered: false })
+}
+
+/// The features a sample page asks for: enough for a mean, small enough to be a sample.
+const SAMPLE: usize = 50;
+
+/// Estimates a run's megabytes without downloading it: the service's count and one sampled page.
+///
+/// A service that answers nothing in lon and lat is sampled in the national grid, as the run does.
+pub fn estimate(layer: &WfsLayer, bbox: [f64; 4], filter: Option<&str>, lang: Lang) -> Option<f64> {
+    let total = counted(layer, bbox, filter, lang)?;
+    if total == 0 {
+        return None;
+    }
+    let count = total.min(SAMPLE);
+    // The grid retry takes the box alone: a polygon filter built for lon and lat cannot go in it.
+    let (bytes, got) = sample(layer, bbox, filter, Srs::LonLat, count, lang)
+        .or_else(|| sample(layer, bbox, None, Srs::Grid, count, lang))?;
+    if got == 0 {
+        return None;
+    }
+    Some(estimate_megabytes(bytes, got, total))
+}
+
+/// A sampled page's weight, spread over the service's count.
+fn estimate_megabytes(bytes: u64, sampled: usize, total: usize) -> f64 {
+    bytes as f64 / sampled as f64 * total as f64 / 1e6
+}
+
+/// One sampled page: the bytes it took and the features it carried.
+fn sample(
+    layer: &WfsLayer,
+    bbox: [f64; 4],
+    filter: Option<&str>,
+    srs: Srs,
+    count: usize,
+    lang: Lang,
+) -> Option<(u64, usize)> {
+    let url = page_url(layer, bbox, 0, filter, srs, count);
+    let swap = matches!(srs, Srs::LonLat) && !layer.lonlat_first && !layer.grid_reply;
+    let (bytes, rows) =
+        http::stream_body(&url, 120, lang, |reader| gml::parse_features_stream(reader, swap, lang))
+            .ok()?;
+    Some((bytes, rows.len()))
+}
+
+/// The count the service reports for the area, before the first page.
+pub fn counted(layer: &WfsLayer, bbox: [f64; 4], filter: Option<&str>, lang: Lang) -> Option<usize> {
+    let body = http::fetch(&hits_url(layer, bbox, filter), 60, lang).ok()?;
+    hits_of(&body)
+}
+
+/// The GetFeature address that asks only how many features the area holds.
+fn hits_url(layer: &WfsLayer, bbox: [f64; 4], filter: Option<&str>) -> String {
+    let mut url = format!(
+        "{}?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME={}&SRSNAME=EPSG:4326&RESULTTYPE=hits",
+        layer.url, layer.type_name
+    );
+    match filter {
+        // GUGiK refuses BBOX and FILTER in one request, so the polygon replaces the box.
+        Some(filter) => {
+            url.push_str("&FILTER=");
+            url.push_str(filter);
+        }
+        None => {
+            url.push_str(&format!(
+                "&BBOX={:.6},{:.6},{:.6},{:.6}",
+                bbox[0], bbox[1], bbox[2], bbox[3]
+            ));
+            // The KINR address service counts nothing without the CRS on the box.
+            if layer.bbox_crs {
+                url.push_str(",EPSG:4326");
+            }
+        }
+    }
+    url
+}
+
+/// The count a `RESULTTYPE=hits` answer carries, when it carries one.
+pub(crate) fn hits_of(body: &str) -> Option<usize> {
+    let key = "numberOfFeatures=\"";
+    let start = body.find(key)? + key.len();
+    let rest = &body[start..];
+    rest[..rest.find('"')?].parse().ok()
 }
 
 /// One cell's answer: the features that arrived, and the requests that did not.
@@ -266,7 +339,6 @@ fn fetch_cell(
     lang: Lang,
     srs: Srs,
     limit: u64,
-    cap: usize,
 ) -> Cell {
     let started = Instant::now();
     let mut cell = Cell::default();
@@ -274,10 +346,6 @@ fn fetch_cell(
     let mut exhausted = false;
     while !exhausted {
         if started.elapsed().as_secs() > BUDGET_SECS {
-            cell.truncated = true;
-            break;
-        }
-        if cell.features.len() >= cap {
             cell.truncated = true;
             break;
         }
@@ -617,6 +685,21 @@ mod tests {
         let layer = catalog::wfs_by_label("Granice gmin").unwrap();
         assert_eq!(areas_of(layer, [14.0, 49.0, 24.0, 55.0], true).len(), 1);
         assert_eq!(areas_of(layer, [14.0, 49.0, 24.0, 55.0], false).len(), 4);
+    }
+
+    #[test]
+    fn a_hits_answer_carries_the_count() {
+        let body = "<wfs:FeatureCollection numberOfFeatures=\"54267\"></wfs:FeatureCollection>";
+        assert_eq!(hits_of(body), Some(54_267));
+        assert_eq!(hits_of("<ServiceException/>"), None);
+    }
+
+    #[test]
+    fn a_sampled_page_spreads_over_the_service_count() {
+        // 50 sampled features of 2 KB each, for 2 000 features in all: 4 MB.
+        assert!((estimate_megabytes(100_000, 50, 2_000) - 4.0).abs() < 0.001);
+        // A single-feature layer weighs what its one feature weighs.
+        assert!((estimate_megabytes(2_500, 1, 1) - 0.0025).abs() < 1e-9);
     }
 
     #[test]

@@ -49,30 +49,30 @@ pub fn area_mode_file() -> PathBuf {
     root().join("area.mode")
 }
 
-/// The elevation box a first press measured and left waiting for its confirmation.
-pub fn dem_confirm_file() -> PathBuf {
-    root().join("dem.confirm")
+/// The run a first press measured and left waiting for its confirmation.
+pub fn confirm_file() -> PathBuf {
+    root().join("confirm.wait")
 }
 
-/// How long a measured box waits for the second press.
+/// How long a measured run waits for the second press.
 pub const CONFIRM_SECONDS: u64 = 120;
 
-/// The box a first press measured, when it is still fresh enough to confirm.
-pub fn dem_confirm(now: SystemTime) -> Option<String> {
-    let text = fs::read_to_string(dem_confirm_file()).ok()?;
+/// The key a first press measured, when it is still fresh enough to confirm.
+pub fn pending_confirm(now: SystemTime) -> Option<String> {
+    let text = fs::read_to_string(confirm_file()).ok()?;
     let (key, at) = text.trim().split_once(' ')?;
     let at: u64 = at.parse().ok()?;
     let seconds = now.duration_since(SystemTime::UNIX_EPOCH).ok()?.as_secs();
     (seconds >= at && seconds - at <= CONFIRM_SECONDS).then(|| key.to_string())
 }
 
-pub fn remember_dem_confirm(key: &str, now: SystemTime) {
+pub fn remember_confirm(key: &str, now: SystemTime) {
     let seconds = now.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
-    let _ = fs::write(dem_confirm_file(), format!("{key} {seconds}"));
+    let _ = fs::write(confirm_file(), format!("{key} {seconds}"));
 }
 
-pub fn forget_dem_confirm() {
-    let _ = fs::remove_file(dem_confirm_file());
+pub fn forget_confirm() {
+    let _ = fs::remove_file(confirm_file());
 }
 
 /// The register the update tool wrote, if it wrote one; the plugin falls back to its own copy.
@@ -82,15 +82,34 @@ pub fn register_file() -> PathBuf {
 
 /// The panel's download settings, kept beside the cache so they outlast a session.
 pub struct Settings {
-    pub confirm_large: bool,
-    pub limit_mb: i64,
+    /// The size a run is confirmed above, in megabytes.
+    pub ask_mb: i64,
     /// Whether a typed download is cut to the unit's boundary, on unless the user turns it off.
     pub clip_unit: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { confirm_large: false, limit_mb: 25, clip_unit: true }
+        Settings { ask_mb: 50, clip_unit: true }
+    }
+}
+
+impl Settings {
+    /// The settings a stored file holds, the defaults for anything it lacks or garbles.
+    pub fn of(value: &serde_json::Value) -> Settings {
+        Settings {
+            // A file from before the ask mark kept the same number as `limit_mb`.
+            ask_mb: value
+                .get("ask_mb")
+                .or_else(|| value.get("limit_mb"))
+                .and_then(serde_json::Value::as_i64)
+                .filter(|mb| (5..=500).contains(mb))
+                .unwrap_or(50),
+            clip_unit: value
+                .get("clip_unit")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(true),
+        }
     }
 }
 
@@ -106,29 +125,26 @@ pub fn settings() -> Settings {
     let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
         return Settings::default();
     };
-    Settings {
-        confirm_large: value
-            .get("confirm_large")
-            .and_then(serde_json::Value::as_bool)
-            .unwrap_or(false),
-        limit_mb: value
-            .get("limit_mb")
-            .and_then(serde_json::Value::as_i64)
-            .filter(|mb| (5..=500).contains(mb))
-            .unwrap_or(25),
-        clip_unit: value
-            .get("clip_unit")
-            .and_then(serde_json::Value::as_bool)
-            .unwrap_or(true),
-    }
+    Settings::of(&value)
 }
 
+/// Writes the settings into the file, leaving the scope a run remembered beside them.
 pub fn remember_settings(settings: &Settings) {
-    let body = format!(
-        "{{\"confirm_large\": {}, \"limit_mb\": {}, \"clip_unit\": {}}}\n",
-        settings.confirm_large, settings.limit_mb, settings.clip_unit
-    );
-    let _ = fs::write(settings_file(), body);
+    let mut value: serde_json::Value = fs::read_to_string(settings_file())
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+    if !value.is_object() {
+        value = serde_json::json!({});
+    }
+    if let Some(map) = value.as_object_mut() {
+        // The two numbers this file used before the ask mark: read once, then gone.
+        map.remove("limit_mb");
+        map.remove("confirm_large");
+        map.insert("ask_mb".to_string(), serde_json::json!(settings.ask_mb));
+        map.insert("clip_unit".to_string(), serde_json::json!(settings.clip_unit));
+    }
+    let _ = fs::write(settings_file(), format!("{value}\n"));
 }
 
 /// The scope the last boundaries run used, so an empty form repeats it.
@@ -312,5 +328,36 @@ mod tests {
         assert!(finished("DTM_PL-KRON86-NH_348129_497807_2317x2193.asc"));
         assert!(!finished("DTM_PL-KRON86-NH_348129_497807_2317x2193.part"));
         assert!(!finished(".DS_Store"));
+    }
+
+    #[test]
+    fn the_ask_mark_defaults_to_fifty_megabytes() {
+        assert_eq!(Settings::of(&serde_json::json!({})).ask_mb, 50);
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 80})).ask_mb, 80);
+    }
+
+    #[test]
+    fn a_file_from_before_the_ask_mark_keeps_its_number() {
+        // An older settings file held the threshold as `limit_mb`, without an ask mark.
+        assert_eq!(Settings::of(&serde_json::json!({"limit_mb": 120})).ask_mb, 120);
+        // The new name wins when both are present.
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 70, "limit_mb": 120})).ask_mb, 70);
+    }
+
+    #[test]
+    fn a_mark_outside_the_slider_falls_back_to_the_default() {
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 1})).ask_mb, 50);
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": 5000})).ask_mb, 50);
+        assert_eq!(Settings::of(&serde_json::json!({"ask_mb": "80"})).ask_mb, 50);
+        assert_eq!(Settings::of(&serde_json::json!({"limit_mb": 0})).ask_mb, 50);
+    }
+
+    #[test]
+    fn the_standing_confirm_flag_is_ignored() {
+        // A file that still holds the old `confirm_large` tick must not silence the gate.
+        let old = serde_json::json!({"confirm_large": true, "limit_mb": 25});
+        let settings = Settings::of(&old);
+        assert_eq!(settings.ask_mb, 25);
+        assert_eq!(Settings::default().ask_mb, 50);
     }
 }

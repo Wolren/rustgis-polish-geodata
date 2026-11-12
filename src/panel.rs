@@ -33,16 +33,17 @@ pub fn attach(answer: &mut Value, state: Value) {
     fields.insert("panel".to_string(), panel.clone());
 }
 
-/// The panel's two download settings, as the widgets name them.
-const CONFIRM_ID: &str = "potwierdz-duze";
-const LIMIT_ID: &str = "limit-mb";
+/// The panel's ask mark and clip settings, as the widgets name them.
+const ASK_ID: &str = "ask-mb";
 /// The checkbox that cuts a typed download to the unit boundary.
 const CLIP_ID: &str = "przytnij-jednostke";
-/// A slider's ends, and the limit a stored value must fall between.
-const LIMIT_MIN: i64 = 5;
-const LIMIT_MAX: i64 = 500;
+/// A slider's ends, and the mark a stored value must fall between.
+const ASK_MIN: i64 = 5;
+const ASK_MAX: i64 = 500;
 
-/// Stores what the panel's checkbox and slider say, then lets the panel answer with them.
+/// Stores what the panel's slider and checkbox say, then lets the panel answer with them.
+///
+/// The pane sends its widgets under `panel.values`; the command's `params` is only the ribbon's example.
 pub fn preferences(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
     let values = request
         .get("panel")
@@ -50,17 +51,14 @@ pub fn preferences(host: &mut Host, request: &Value, lang: Lang) -> Result<Value
         .cloned()
         .unwrap_or_else(|| json!({}));
     let mut settings = cache::settings();
-    if let Some(confirm) = values.get(CONFIRM_ID).and_then(Value::as_bool) {
-        settings.confirm_large = confirm;
-    }
-    if let Some(limit) = values.get(LIMIT_ID).and_then(Value::as_i64) {
-        settings.limit_mb = limit.clamp(LIMIT_MIN, LIMIT_MAX);
+    if let Some(ask) = values.get(ASK_ID).and_then(Value::as_i64) {
+        settings.ask_mb = ask.clamp(ASK_MIN, ASK_MAX);
     }
     if let Some(clip) = values.get(CLIP_ID).and_then(Value::as_bool) {
         settings.clip_unit = clip;
     }
     cache::remember_settings(&settings);
-    let note = text::settings_saved(lang, settings.limit_mb, settings.confirm_large);
+    let note = text::settings_saved(lang, settings.ask_mb);
     host.notify(&note);
     Ok(json!({ "note": note }))
 }
@@ -190,7 +188,7 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
     Ok(json!({
         "panel": {
             "items": items,
-            "values": { CONFIRM_ID: settings.confirm_large, LIMIT_ID: settings.limit_mb, CLIP_ID: settings.clip_unit },
+            "values": { ASK_ID: settings.ask_mb, CLIP_ID: settings.clip_unit },
         },
         "area": area.is_some(),
         "layers": others,

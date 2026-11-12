@@ -96,7 +96,7 @@
       "label": "Download\nfrom the register",
       "icon": "table",
       "help": "Reads a WFS the register lists: one bounded, paged GetFeature per feature type, as one layer. Name the register id and optionally the types.",
-      "params": "{\"usluga\": \"<register id>\", \"typy\": \"dzialki,budynki (optional)\", \"obszar\": \"area layer (optional)\", \"limit\": 20000}"
+      "params": "{\"usluga\": \"<register id>\", \"typy\": \"dzialki,budynki (optional)\", \"obszar\": \"area layer (optional)\"}"
     },
     {
       "id": "obszar-widok",
@@ -193,8 +193,8 @@
       "id": "ustawienia",
       "label": "Download\nsettings",
       "icon": "settings",
-      "help": "Stores the panel's download size limit and its standing Download even if large tick, so the tools use them without the form.",
-      "params": "{\"potwierdz-duze\": false, \"limit-mb\": 25}"
+      "help": "Stores the panel's confirm mark and its clip setting, so the tools use them without the form.",
+      "params": "{} the panel's slider and checkbox send their values"
     },
     {
       "id": "przytnij",
@@ -1866,25 +1866,11 @@
           "help": "Keeps the boundaries whose name holds this text, accents aside."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 0,
-          "help": "0 means no byte limit."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Take up to 50 000 features; the size limit still applies."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -1939,25 +1925,11 @@
           "help": "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2014,25 +1986,11 @@
           "help": "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2078,25 +2036,11 @@
           "help": "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2153,25 +2097,11 @@
           "help": "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2229,25 +2159,11 @@
           "help": "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2293,25 +2209,11 @@
           "help": "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2393,18 +2295,11 @@
           "help": "The layer whose extent is downloaded. Make one with Area from view, or point at a layer of your own; a selection on it narrows the download."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
+          "name": "confirm",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2476,18 +2371,11 @@
           "help": "The layer whose extent is downloaded. Make one with Area from view, or point at a layer of your own; a selection on it narrows the download."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
+          "name": "confirm",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2579,18 +2467,11 @@
           "help": "The layer whose extent is downloaded. Make one with Area from view, or point at a layer of your own; a selection on it narrows the download."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
+          "name": "confirm",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2662,25 +2543,11 @@
           "help": "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time."
         },
         {
-          "name": "limit_mb",
-          "label": "Size limit (MB)",
-          "kind": "number",
-          "default": 25,
-          "help": "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default."
-        },
-        {
-          "name": "nolimit",
-          "label": "No feature ceiling",
-          "kind": "bool",
-          "default": false,
-          "help": "Take every feature in the area, above the 50 000 feature ceiling."
-        },
-        {
           "name": "confirm",
-          "label": "Download even if large",
+          "label": "Confirm a large download",
           "kind": "bool",
           "default": false,
-          "help": "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above."
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ]
     },
@@ -2703,6 +2570,13 @@
           "kind": "text",
           "required": true,
           "help": "The folder the files and the CSV report are written to."
+        },
+        {
+          "name": "confirm",
+          "label": "Confirm a large download",
+          "kind": "bool",
+          "default": false,
+          "help": "Take a run above the panel's ask mark, up to 256 MB."
         }
       ],
       "help": "Downloads the files the selected index features name in url_do_pobrania into a folder, with a CSV report."
@@ -3330,9 +3204,6 @@
       "Natura 2000, nature reserves, landscape parks, Ramsar sites, ecological corridors, mesoregions and wind farms as features.": "Natura 2000, rezerwaty, parki krajobrazowe, obszary Ramsar, korytarze ekologiczne, mezoregiony i elektrownie wiatrowe jako obiekty.",
       "The address at the map centre, from GUGiK's UUG service: street, number, postcode and the distance in metres. Pass lon and lat to ask about another point.": "Adres pod środkiem mapy z usługi UUG GUGiK: ulica, numer, kod pocztowy i odległość w metrach. Parametry lon i lat wskazują inny punkt.",
       "Orthophoto": "Ortofoto",
-      "Download even if large": "Pobierz mimo rozmiaru",
-      "The tool form's tick, for every run: downloads over the size limit proceed without asking.": "Zaznaczenie z formularza narzędzia, ale na stałe: pobrania powyżej limitu idą bez pytania.",
-      "Download limit (MB)": "Limit pobrania (MB)",
       "Download\nsettings": "Ustawienia\npobierania",
       "Find\nservice": "Znajdź\nusługę",
       "Register": "Rejestr",
@@ -3342,8 +3213,6 @@
       "Check every address": "Sprawdź wszystkie adresy",
       "Addresses to check": "Adresy do sprawdzenia",
       "Searches the offline EZiUDP register: every Polish WMS and WFS that answered a real request. Pass dodaj with an id to add the WMS as an overlay.": "Przeszukuje offline rejestr EZiUDP: każdy polski WMS i WFS, który odpowiedział na prawdziwe żądanie. Parametr dodaj z identyfikatorem dodaje WMS jako nakładkę.",
-      "Stores the panel's download size limit and its standing Download even if large tick, so the tools use them without the form.": "Zapisuje limit rozmiaru pobrania z panelu i stałe zaznaczenie Pobierz mimo rozmiaru, żeby narzędzia brały je bez formularza.",
-      "A run stops at this size unless Download even if large is on. A confirmed run stops at 256 MB.": "Pobranie zatrzymuje się na tym rozmiarze, chyba że włączone jest Pobierz mimo rozmiaru. Potwierdzone pobranie kończy się na 256 MB.",
       "Environmental noise monitoring, GIOŚ's INSPIRE WMS, from the EZiUDP register.": "Monitoring hałasu GIOŚ, usługa INSPIRE, z rejestru EZiUDP.",
       "Air quality monitoring, atmospheric deposition, GIOŚ's INSPIRE WMS, from the EZiUDP register.": "Monitoring jakości powietrza i chemizmu opadów GIOŚ, usługa INSPIRE, z rejestru EZiUDP.",
       "Groundwater quality monitoring, GIOŚ's INSPIRE WMS, from the EZiUDP register.": "Monitoring jakości wód podziemnych GIOŚ, usługa INSPIRE, z rejestru EZiUDP.",
@@ -3402,9 +3271,6 @@
       "Downloads one typed dataset for a unit in one call: it reads the unit boundary, fetches the type and cuts the layer to the unit.": "Pobiera jeden typowany zbiór dla jednostki w jednym wywołaniu: czyta granicę jednostki, pobiera typ i przycina warstwę do jednostki.",
       "Clip the download to the unit boundary": "Przytnij pobranie do granicy jednostki",
       "A typed download follows the unit's boundary; turn this off to keep the whole bounding box.": "Pobranie typowane idzie za granicą jednostki; wyłącz, aby zachować cały prostokąt.",
-      "Size limit (MB)": "Limit rozmiaru (MB)",
-      "Fetch a run larger than the size limit. It raises the stop to 256 MB, or to the limit typed above.": "Pobierz przebieg większy niż limit rozmiaru. Podnosi limit do 256 MB albo do liczby wpisanej wyżej.",
-      "A run stops at this many megabytes. 0 means no byte limit; the panel slider sets the default.": "Przebieg zatrzymuje się na tylu megabajtach. 0 znaczy brak limitu bajtów; suwak w panelu ustawia domyślną wartość.",
       "Administrative\nboundaries": "Granice\nadministracyjne",
       "Boundaries": "Granice",
       "A level for the whole country, or a level of the unit chosen above.": "Poziom dla całego kraju albo poziom wybranej jednostki.",
@@ -3414,7 +3280,6 @@
       "Which boundaries to download.": "Które granice pobrać.",
       "Name filter": "Filtr nazwy",
       "Keeps the boundaries whose name holds this text, accents aside.": "Zostawia granice, których nazwa zawiera ten tekst, bez ogonków.",
-      "0 means no byte limit.": "0 znaczy brak limitu bajtów.",
       "Voivodeship": "Województwo",
       "The voivodeship whose boundaries you want, or cały kraj for the country.": "Województwo, którego granice chcesz, albo cały kraj.",
       "Powiat or gmina (empty uses the unit chosen in the panel)": "Powiat albo gmina (puste = jednostka z panelu)",
@@ -3435,18 +3300,20 @@
       "Save\nGeoPackage": "Zapisz\nGeoPackage",
       "The gmina's or county's own BDOT500 service from the register: the unit chosen in the panel, a code you pass, or under the view.": "Usługa BDOT500 gminy albo powiatu z rejestru: jednostka wybrana w panelu, podany kod albo widok.",
       "The gmina's or county's own GESUT service from the register: the unit chosen in the panel, a code you pass, or under the view.": "Usługa GESUT gminy albo powiatu z rejestru: jednostka wybrana w panelu, podany kod albo widok.",
-      "No feature ceiling": "Bez limitu obiektów",
-      "Take every feature in the area, above the 50 000 feature ceiling.": "Bierze wszystkie obiekty w obszarze, ponad progiem 50 000.",
       "Add WMTS": "Dodaj WMTS",
       "Add WCS": "Dodaj WCS",
       "Adds any WCS coverage from its GetCoverage URL.": "Dodaje dowolne pokrycie WCS z jego adresu GetCoverage.",
       "Adds the national ortho WMTS on a click, or another service from a GetTile template or a capabilities URL.": "Dodaje krajową ortofoto WMTS po kliknięciu, a inną usługę z szablonu GetTile albo adresu capabilities.",
       "Downloads one level of state boundaries for the country, a voivodeship, a powiat or a gmina, and keeps the names a filter matches. A country run of gminy is about 109 MB.": "Pobiera jeden poziom granic państwowych dla kraju, województwa, powiatu albo gminy i zostawia nazwy pasujące do filtra. Krajowy przebieg gmin to około 109 MB.",
       "Saves the active vector layer, or the one you name, to the full path in `plik`. The host has no save dialog yet, so this command is for agents and scripts.": "Zapisuje aktywną warstwę wektorową, albo wskazaną, pod pełną ścieżką w `plik`. Host nie ma jeszcze okna zapisu, więc polecenie jest dla agentów i skryptów.",
-      "Take up to 50 000 features; the size limit still applies.": "Bierze do 50 000 obiektów; limit rozmiaru nadal działa.",
       "Check every service instead of the sample.": "Sprawdź wszystkie usługi zamiast próbki.",
       "How many services to check; the full register holds 3306.": "Ile usług sprawdzić; cały rejestr ma 3306.",
-      "Downloads the files the selected index features name in url_do_pobrania into a folder, with a CSV report.": "Pobiera pliki wskazane w polu url_do_pobrania przez wybrane obiekty skorowidza do folderu, z raportem CSV."
+      "Downloads the files the selected index features name in url_do_pobrania into a folder, with a CSV report.": "Pobiera pliki wskazane w polu url_do_pobrania przez wybrane obiekty skorowidza do folderu, z raportem CSV.",
+      "Confirm a large download": "Potwierdź duże pobranie",
+      "Confirm above (MB)": "Potwierdzaj powyżej (MB)",
+      "Stores the panel's confirm mark and its clip setting, so the tools use them without the form.": "Zapisuje próg potwierdzenia z panelu i ustawienie przycinania, żeby narzędzia brały je bez formularza.",
+      "A download above this size asks first: the form's confirm tick, or a second press for a command.": "Pobranie powyżej tego rozmiaru pyta najpierw: zaznaczenie w formularzu albo drugie naciśnięcie polecenia.",
+      "Take a run above the panel's ask mark, up to 256 MB.": "Weź pobranie powyżej progu panelu, do 256 MB."
     }
   },
   "panel": {
@@ -3553,20 +3420,13 @@
         "text": "Measured when the panel opens."
       },
       {
-        "kind": "checkbox",
-        "id": "potwierdz-duze",
-        "label": "Download even if large",
-        "help": "The tool form's tick, for every run: downloads over the size limit proceed without asking.",
-        "command": "ustawienia"
-      },
-      {
         "kind": "slider",
-        "id": "limit-mb",
-        "label": "Download limit (MB)",
-        "help": "A run stops at this size unless Download even if large is on. A confirmed run stops at 256 MB.",
+        "id": "ask-mb",
+        "label": "Confirm above (MB)",
+        "help": "A download above this size asks first: the form's confirm tick, or a second press for a command.",
         "min": 5,
         "max": 500,
-        "default": 25,
+        "default": 50,
         "steps": true,
         "command": "ustawienia"
       },

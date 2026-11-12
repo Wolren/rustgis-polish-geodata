@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A download estimated over the confirm mark (50 MB by default) stops before its first byte and names
+  the size, the mark and the form's Confirm a large download tick.
+- The elevation model, a WCS coverage and a typed unit download ask for a second press within two
+  minutes, because a command has no form to tick.
+- The sheet tool carries the confirm tick its refusal names, so a run over the mark can proceed.
+
+### Changed
+
+- The panel's size limit and its standing Download even if large tick are one Confirm above (MB)
+  slider; a settings file from before the mark keeps its number.
+
+### Removed
+
+- The per-run Size limit (MB) field, and the panel's standing confirm tick.
+- The feature cap and its No feature ceiling tick: the byte budget bounds every run, so a layer of
+  small features now takes as many as fit. The register commands lose their `limit` field too.
+
 ## 0.2.1 - 2026-11-11
 
 ### Changed

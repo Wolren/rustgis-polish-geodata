@@ -72,7 +72,7 @@ działki, adresy, osnowy i plany miejscowe z tych powiatów, które publikują W
 
 `dzialki-powiat` kładzie własne EGiB powiatu jako wektorowe działki i budynki. ULDK nazywa powiat
 pod obszarem, rejestr podaje adres WFS tego powiatu, a strony po 1 000 obiektów (`STARTINDEX`) wracają
-jako jedna warstwa. Sufit to 50 000 obiektów, a parametr `limit` obniża go.
+jako jedna warstwa. Pobranie ogranicza budżet bajtów, nie liczba obiektów.
 
 ## Pobieranie
 
@@ -82,13 +82,20 @@ które wskazują jego obiekty.
 
 | Limit | Wartość |
 | --- | --- |
-| Obiektów na pobranie | 10 000, 50 000 po potwierdzeniu, bez limitu z zaznaczeniem |
-| Limit rozmiaru | 25 MB, w panelu suwak 5 do 500 MB |
-| Twardy sufit | 256 MB |
+| Próg potwierdzenia | 50 MB domyślnie, w panelu suwak 5 do 500 MB |
+| Twardy sufit | 256 MB, po potwierdzeniu |
 
-Pobranie, które trafi na limit, zatrzymuje się: odpowiedź ostrzega, podaje limit i zaznaczenie, które
-go podnosi, a warstwa trzyma to, co przyszło. Działki dla miasta ważą około 9 MB, zmierzone na
+Pobranie szacowane powyżej progu zatrzymuje się przed pierwszym bajtem. Odpowiedź podaje rozmiar,
+próg i zaznaczenie **Potwierdź duże pobranie**; ponowne uruchomienie z zaznaczeniem pobiera. Szacunek
+bierze się z liczby obiektów podanej przez usługę i jednej próbnej strony, więc to waga danych
+usługi, a nie zgadywanie z obszaru. Potwierdzone pobranie kończy się na 256 MB, a komunikat podaje,
+gdzie się zatrzymało. Nie ma sufitu obiektów: przebieg ograniczają bajty, więc warstwa drobnych
+obiektów bierze ich tyle, ile się zmieści. Działki dla miasta ważą około 9 MB, zmierzone na
 Warszawie: 5 248 działek.
+
+Polecenie nie ma formularza z zaznaczeniem, więc model wysokości, pokrycie WCS i pobranie typu
+jednostki proszą o drugie naciśnięcie tego samego przycisku w ciągu dwóch minut. Model i pokrycie
+najpierw podają rozmiar; pobranie typu waży obiekty usługi przed pierwszym bajtem.
 
 Filtr WFS zwraca całe obiekty, które dotykają obszaru. **Przytnij do warstwy** tnie je wbudowanym
 Clipem i zastępuje warstwę wynikiem.
@@ -160,7 +167,7 @@ granica”), drzewo warstw granicznych z wyszukiwarką, drzewo **Mapa** z trzema
   się tam, gdzie stoi mapa. Parametr `rodzaj` wybiera `wms` albo `wfs`.
 - **Polecenia `bdot500` i `gesut`:** gmina albo powiat wybrany w panelu, podany kod albo widok,
   jedno kliknięcie. Polecenie bierze najbliższą usługę z rejestru: gminy, potem powiatu, na końcu
-  krajową K-GESUT. Jednostka z samym WFS jest czytana z własnej usługi, do 50 000 obiektów.
+  krajową K-GESUT. Jednostka z samym WFS jest czytana z własnej usługi, w granicach budżetu bajtów.
 - **Narzędzie Pobierz z rejestru > Przejazdy:** dziesięć usług przejazdów, z PKP PLK, w jednym
   wyborze.
 
@@ -199,7 +206,7 @@ narzędzia pobierania, dopóki wtyczka jest włączona.
 
 ## Ograniczenia
 
-- Pobranie kończy się na 10 000 obiektów, na 50 000 po zaznaczeniu „Pobierz mimo rozmiaru”, a bez limitu po zaznaczeniu „Bez limitu obiektów”.
+- Pobranie nie ma sufitu obiektów: ograniczają je bajty. Przebieg szacowany powyżej progu potwierdzenia zatrzymuje się przed pierwszą stroną: próg to 50 MB, a potwierdzone pobranie kończy się na 256 MB.
 - Pokrycie WCS w komórce drobniejszej, niż pozwala jego budżet 12 s, jest odrzucane; komunikat podaje komórkę, która się mieści.
 - Przycinanie tnie po poligonach granicy.
 - WFS GUGiK odpowiada tylko GML-em. Wtyczka zamienia go lokalnie na GeoJSON.

@@ -15,6 +15,7 @@ mod clip;
 mod egib;
 mod filter;
 mod eziudp;
+mod gate;
 mod jednostki;
 mod gk92;
 mod gml;

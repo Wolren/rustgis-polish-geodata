@@ -27,9 +27,8 @@ Every download takes an area layer, a polygon layer on the map. The layer is "Ar
 | `obszar-jednostka` | `{"nazwa": "Poznań", "poziom": "gmina"}`; levels are `gmina`, `powiat`, `wojewodztwo`, `obreb`, `miasto` |
 | `obszar-jednostka` + `przytnij` | the same, and a named layer is cut to that unit in the same run |
 | `obszar-drzewo` | `{"unit": "1416"}`, a TERYT code from the panel's tree: 2 digits a voivodeship, 4 a powiat, 7 a gmina |
-| `granice` (tool) | form fields: Level, Voivodeship, Powiat or gmina, Name filter, Size limit; the name filter runs on the register |
+| `granice` (tool) | form fields: Level, Voivodeship, Powiat or gmina, Name filter, and the confirm tick; the name filter runs on the register |
 | `granice` | a bare call answers the country's voivodeships; the panel's Boundaries tree adds the other levels, with the chosen unit read from the unit tree |
-| `granice` (tool) | form fields: Level, Voivodeship, Powiat or gmina, Name filter, Size limit; the name filter runs on the register |
 | `granice` | `{"poziom": "gminy", "zakres": "1416", "filtr": "ostr"}`: one level of state boundaries for the country or a TERYT code, names filtered accents aside |
 | `pobierz-typ` | `{"dane": "Punkty adresowe", "unit": "1464011"}`, one call: the unit sets the area, the dataset downloads and the layer comes cut to the unit |
 | `obszar-rysuj` | arms the polygon tool; a drawn shape lands in the area |
@@ -73,10 +72,10 @@ limit.
 
 Limits the tools enforce:
 
-- 10 000 features per run by default, 50 000 with `confirm`, every feature with `nolimit`; the run
-  stops at the cap and says so.
-- A small `max_span` dataset refuses a wide area by name.
-- 25 MB per run unless the panel raises it; the slider sets 5 to 500 MB, the hard ceiling is 256 MB.
+- No feature cap: the bytes bound every run. A run estimated over the panel's confirm mark (50 MB
+  by default) stops before its first byte and names the size. Tick the form's **Confirm a large
+  download** and run again. A confirmed run stops at 256 MB. The mark is the panel's **Confirm above
+  (MB)** slider, 5 to 500 MB.
 - An area the service counts at zero stops before the first page. The Osnowa services ignore the area:
   the plugin fetches the whole set (under 7 000 points), cuts it to the area's box, and says so.
 
@@ -85,8 +84,9 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 
 ## County parcels and any register service
 
-- `dzialki-powiat {"limit": 20000}` reads ULDK for the county, the register for its EGiB WFS, and
-  pages one bounded request per type. It tries every WFS the county reports before it refuses.
+- `dzialki-powiat` reads ULDK for the county, the register for its EGiB WFS, and pages one bounded
+  request per type, up to the byte budget. It tries every WFS the county reports before it refuses.
+  A run that stops at the budget asks for a second press within two minutes.
 - `rejestr-pobierz {"usluga": "<register id>", "typy": "dzialki,budynki"}` reads any WFS the register
   holds the same way. A server that refuses WFS 2.0.0 is asked again as 1.1.0.
 
@@ -97,7 +97,7 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 - `rejestr-widok {"rodzaj": "wfs"}` narrows the register to the county under the map view.
 - `bdot500` and `gesut` take the gmina or county chosen in the panel or passed as `teryt`, else the
   one under the view, add the closest register service: a WMS as an overlay, or the unit's own WFS
-  read over its boundary, up to 50 000 features.
+  read over its boundary, bounded by the byte budget.
 - `zapisz-gpkg {"warstwa": "<layer>", "plik": "<full path>"}` saves a vector layer as GeoPackage;
   the path is required and the host has no save dialog yet, so it stays off the ribbon.
 - `wmts` with no params adds the national ortho WMTS; with a template or capabilities URL it adds that service.
@@ -172,7 +172,8 @@ the name. A script may pass `{"name": "x.csv", "data": <base64>}` instead.
   answers.
 - `mapa {"panel": {"mapa": "v:orto"}}` adds a map from the panel's list: `v:<command>` is a map,
   `d:<tool>:<dataset>` runs a download. A folder row answers what to pick instead.
-- `ustawienia {"potwierdz-duze": true, "limit-mb": 50}` stores the download size limit.
+- `ustawienia` stores the mark the panel's **Confirm above (MB)** slider shows; the pane sends it in
+  `panel.values`, so a script does not set it through `params`.
 - `wyczysc-cache` clears the stored answers and the downloaded models.
 - `zoom-polska` brings the map to Poland, the only extent GUGiK serves.
 

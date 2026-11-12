@@ -141,13 +141,13 @@ pub fn sheets_unconfirmed(lang: Lang, files: usize, megabytes: f64, limit: f64) 
     pick!(
         lang,
         format!(
-            "{} and at least {}, above the {} mark. Tick \"Download anyway\" and run again.",
+            "{} and at least {}, above the {} mark. Tick \"Confirm a large download\" and run again.",
             self::files(lang, files),
             size(lang, megabytes),
             size(lang, limit)
         ),
         format!(
-            "{} i co najmniej {}, powyżej progu {}. Zaznacz \"Pobierz mimo rozmiaru\" i uruchom ponownie.",
+            "{} i co najmniej {}, powyżej progu {}. Zaznacz \"Potwierdź duże pobranie\" i uruchom ponownie.",
             self::files(lang, files),
             size(lang, megabytes),
             size(lang, limit)
@@ -304,59 +304,80 @@ pub fn count_size(lang: Lang, name: &str, n: usize, bytes: u64) -> String {
     format!("{name}: {}, {}", features(lang, n), size(lang, bytes as f64 / 1e6))
 }
 
-/// A download reached the size a run takes without asking.
-pub fn download_too_big(lang: Lang, name: &str, megabytes: f64, limit: f64, ceiling: f64) -> String {
+/// A run stopped at the mark before its first byte, so the size is a decision for the user.
+pub fn confirm_needed(lang: Lang, name: &str, megabytes: f64, mark: f64) -> String {
     pick!(
         lang,
         format!(
-            "{name}: {} so far, more than the {} a run takes without asking. Raise Size limit (MB) \
-             in this form, or tick Download even if large for up to {}.",
+            "{name}: about {}, above the {} confirm mark. Tick \"Confirm a large download\" and run again.",
             size(lang, megabytes),
-            size(lang, limit),
+            size(lang, mark)
+        ),
+        format!(
+            "{name}: około {}, powyżej progu potwierdzenia {}. Zaznacz \"Potwierdź duże pobranie\" i uruchom ponownie.",
+            size(lang, megabytes),
+            size(lang, mark)
+        )
+    )
+}
+
+/// A command has no tick, so the same press within the window is the confirmation.
+pub fn confirm_press(lang: Lang, name: &str, megabytes: f64, mark: f64, wait: u64) -> String {
+    pick!(
+        lang,
+        format!(
+            "{name}: about {}, above the {} confirm mark. Press the same button again within {wait} s to download it.",
+            size(lang, megabytes),
+            size(lang, mark)
+        ),
+        format!(
+            "{name}: około {}, powyżej progu potwierdzenia {}. Naciśnij ten sam przycisk ponownie w ciągu {wait} s, żeby pobrać.",
+            size(lang, megabytes),
+            size(lang, mark)
+        )
+    )
+}
+
+/// A run stopped at the mark mid-download, because its estimate was short.
+pub fn download_too_big(lang: Lang, name: &str, megabytes: f64, mark: f64) -> String {
+    pick!(
+        lang,
+        format!(
+            "{name}: stopped at {}, the {} confirm mark. Tick \"Confirm a large download\" and run again.",
+            size(lang, megabytes),
+            size(lang, mark)
+        ),
+        format!(
+            "{name}: przerwano na {} z progu potwierdzenia {}. Zaznacz \"Potwierdź duże pobranie\" i uruchom ponownie.",
+            size(lang, megabytes),
+            size(lang, mark)
+        )
+    )
+}
+
+/// A confirmed run that stopped at the ceiling, with the number it hit.
+pub fn download_stopped_at(lang: Lang, name: &str, megabytes: f64, ceiling: f64) -> String {
+    pick!(
+        lang,
+        format!(
+            "{name}: stopped at {} of the {} confirmed ceiling. Narrow the area for the rest.",
+            size(lang, megabytes),
             size(lang, ceiling)
         ),
         format!(
-            "{name}: juz {} z limitu {}. Podnies Limit rozmiaru (MB) w tym formularzu albo \
-             zaznacz Pobierz mimo rozmiaru, co bierze do {}.",
+            "{name}: przerwano na {} z potwierdzonego sufitu {}. Zawęź obszar dla reszty.",
             size(lang, megabytes),
-            size(lang, limit),
             size(lang, ceiling)
         )
     )
 }
 
-/// A confirmed run that stopped at the byte budget, with the number it hit.
-pub fn download_stopped_at(lang: Lang, name: &str, megabytes: f64, limit: f64, ceiling: f64) -> String {
+/// The panel stored the ask mark and the clip setting.
+pub fn settings_saved(lang: Lang, ask_mb: i64) -> String {
     pick!(
         lang,
-        format!(
-            "{name}: stopped at {} of a {} limit. Raise Size limit (MB) in this form, or tick \
-             Download even if large, which takes up to {}.",
-            size(lang, megabytes),
-            size(lang, limit),
-            size(lang, ceiling)
-        ),
-        format!(
-            "{name}: przerwano na {} z limitu {}. Podnies Limit rozmiaru (MB) w tym formularzu \
-             albo zaznacz Pobierz mimo rozmiaru, co bierze do {}.",
-            size(lang, megabytes),
-            size(lang, limit),
-            size(lang, ceiling)
-        )
-    )
-}
-
-/// The panel stored the two download settings.
-pub fn settings_saved(lang: Lang, limit_mb: i64, confirm: bool) -> String {
-    let asked = pick!(
-        lang,
-        if confirm { "downloads over the limit run without asking" } else { "downloads over the limit ask first" },
-        if confirm { "pobrania powyżej limitu idą bez pytania" } else { "pobrania powyżej limitu pytają najpierw" }
-    );
-    pick!(
-        lang,
-        format!("settings saved: limit {limit_mb} MB, {asked}"),
-        format!("ustawienia zapisane: limit {limit_mb} MB, {asked}")
+        format!("settings saved: a download over {ask_mb} MB asks for the tick first"),
+        format!("ustawienia zapisane: pobranie powyżej {ask_mb} MB pyta najpierw o zaznaczenie")
     )
 }
 
@@ -608,58 +629,6 @@ pub fn area_no_geometry(lang: Lang, area: &str) -> String {
     )
 }
 
-/// A run that would stop at the feature cap, with the tick that lifts it named.
-pub fn over_budget(
-    lang: Lang,
-    area: &str,
-    wanted: usize,
-    budget: usize,
-    confirm: bool,
-    name: &str,
-    has_confirm: bool,
-    has_nolimit: bool,
-) -> String {
-    let ceiling = crate::wfs::HARD_TOTAL;
-    let tick = if wanted > ceiling || !has_confirm {
-        if has_nolimit {
-            pick!(
-                lang,
-                format!(" Tick \"No feature ceiling\" to take every feature."),
-                format!(" Zaznacz \"Bez limitu obiektów\", aby wziąć wszystkie obiekty.")
-            )
-        } else {
-            String::new()
-        }
-    } else if confirm {
-        String::new()
-    } else if has_nolimit {
-        pick!(
-            lang,
-            format!(" Tick \"Download even if large\" for up to {ceiling}, or \"No feature ceiling\" for every feature."),
-            format!(" Zaznacz \"Pobierz mimo rozmiaru\", aby wziąć do {ceiling}, albo \"Bez limitu obiektów\", aby wziąć wszystkie.")
-        )
-    } else {
-        pick!(
-            lang,
-            format!(" Tick \"Download even if large\" for up to {ceiling}."),
-            format!(" Zaznacz \"Pobierz mimo rozmiaru\", aby wziąć do {ceiling}.")
-        )
-    };
-    pick!(
-        lang,
-        format!(
-            "the area \"{area}\" needs {} from \"{name}\", more than one run takes ({}).{tick} Narrow the area, or pick a smaller layer.",
-            features(lang, wanted),
-            features(lang, budget)
-        ),
-        format!(
-            "obszar \"{area}\" potrzebuje {} z zestawu \"{name}\", a jedno pobranie bierze najwyżej {}.{tick} Zawęź obszar albo wybierz mniejszą warstwę.",
-            features(lang, wanted),
-            features(lang, budget)
-        )
-    )
-}
-
 /// The area lies outside the data the Polish services hold.
 pub fn area_outside_poland(lang: Lang, area: &str) -> String {
     pick!(
@@ -677,24 +646,15 @@ pub fn no_features(lang: Lang, name: &str) -> String {
     )
 }
 
-pub fn truncated_at(lang: Lang, name: &str, cap: usize, confirm: bool) -> String {
-    let next = if confirm {
-        pick!(
-            lang,
-            "This is the ceiling of a confirmed run: narrow the area for the rest.",
-            "To sufit potwierdzonego przebiegu: zawęź obszar dla reszty."
-        )
-    } else {
-        pick!(
-            lang,
-            "Tick Download even if large for up to 50000 features.",
-            "Zaznacz Pobierz mimo rozmiaru, aby wziąć do 50000 obiektów."
-        )
-    };
+pub fn truncated_at(lang: Lang, name: &str, features: usize) -> String {
     pick!(
         lang,
-        format!("{name}: stopped at {cap} features. {next}"),
-        format!("{name}: przerwano na {cap} obiektach. {next}")
+        format!(
+            "{name}: stopped at {features} features. The service paged no further, or the run reached its time budget; narrow the area for the rest."
+        ),
+        format!(
+            "{name}: przerwano na {features} obiektach. Usługa nie wydała dalszych stron albo przebieg osiągnął budżet czasu; zawęź obszar dla reszty."
+        )
     )
 }
 
@@ -1696,14 +1656,6 @@ pub fn typed_empty(lang: Lang, dataset: &str, unit: &str) -> String {
 }
 
 /// The download reached the run's cap, so the layer holds only the first features.
-pub fn typed_capped(lang: Lang, features: usize) -> String {
-    pick!(
-        lang,
-        format!("{features} features took the whole budget: pick a smaller unit for the rest"),
-        format!("{features} obiektów zajęło cały budżet: wybierz mniejszą jednostkę dla reszty")
-    )
-}
-
 /// The layer a typed download lands in: the type, then the unit it covers.
 pub fn typed_layer(lang: Lang, dataset: &str, unit: &str, level: &str) -> String {
     let level = match (lang, level) {
@@ -1995,24 +1947,6 @@ pub fn nmt_pending(lang: Lang, name: &str, source: &str) -> String {
     )
 }
 
-/// A big elevation grid waits for a second press, which the first press explains.
-pub fn nmt_confirm_box(lang: Lang, cells: f64, megabytes: f64, seconds: f64, wait: u64) -> String {
-    let (cells, megabytes, seconds) = (
-        num(lang, cells, 0),
-        num(lang, megabytes, 0),
-        num(lang, seconds, 0),
-    );
-    pick!(
-        lang,
-        format!(
-            "The area is {cells} cells at 1 m: {megabytes} MB, about {seconds} s, and the window waits for it. Press the same button again within {wait} s to download it."
-        ),
-        format!(
-            "Obszar ma {cells} komórek w rozdzielczości 1 m: {megabytes} MB, około {seconds} s, a okno czeka na pobranie. Naciśnij ten sam przycisk ponownie w ciągu {wait} s, żeby pobrać."
-        )
-    )
-}
-
 /// A `warstwa` value names nothing in the service, so the message counts what is there.
 pub fn wody_no_layer(lang: Lang, service: &str, count: usize) -> String {
     pick!(
@@ -2140,14 +2074,6 @@ pub fn egib_layer(lang: Lang, county: &str) -> String {
 }
 
 /// The county answered more features than one layer takes, so the rest is left out.
-pub fn egib_capped(lang: Lang, cap: usize) -> String {
-    pick!(
-        lang,
-        format!("the county answered more than {cap} features: shrink the area for the rest"),
-        format!("powiat zwrócił więcej niż {cap} obiektów: zmniejsz obszar, żeby zobaczyć resztę")
-    )
-}
-
 /// The county run has read part of its pages.
 pub fn egib_progress(lang: Lang, count: usize) -> String {
     pick!(

@@ -194,6 +194,11 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, String
     let mut megabytes = fit.megabytes;
     let mut pending = false;
     let mut look = None;
+    // The size is known before the first byte: a coverage over the mark asks for a second press.
+    let key = format!(
+        "wcs:{}:{:.4},{:.4},{:.4},{:.4}",
+        entry.coverage, bbox[0], bbox[1], bbox[2], bbox[3]
+    );
     let name = if entry.ascii() {
         let asc = cache::dem_file(&cache_name(entry, bbox, &fit));
         // The grid is converted once: the host reads a GeoTIFF about nine times faster than its text.
@@ -206,6 +211,7 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, String
                 // A raw grid from an earlier run: no download, then convert it.
                 megabytes = size_of(&asc);
             } else {
+                crate::gate::second_press(&key, &wanted, fit.megabytes, lang)?;
                 http::download(&address, &asc, 110, lang)?;
             }
             let head = head_of(&asc)?;
@@ -229,6 +235,7 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, String
         nmt::resolved_name(host, &wanted)
     } else {
         // The app downloads a GeoTIFF off the frame, so it may answer that the file is on its way.
+        crate::gate::second_press(&key, &wanted, fit.megabytes, lang)?;
         let answer =
             nmt::attempts(|| host.call("layer.addUrl", json!({ "url": address, "name": wanted, "coverage": true })))?;
         pending = answer.get("pending").and_then(Value::as_bool) == Some(true);
