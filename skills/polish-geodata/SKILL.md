@@ -121,7 +121,7 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 - `dem-terrain-off` takes the model off the ground again.
 - `dem-style {"layer": "…", "look": "classes"}` restyles a model already on the map.
 - A ribbon click sets no option, so it asks first with the area and the size; a run with parameters
-  goes at once, and so does a form's Run on a host that has command forms.
+  goes at once.
 - A big grid waits for a second press within 120 s; the first press weighs the run in megabytes.
 
 ## Coverages (WCS)

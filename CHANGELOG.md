@@ -11,8 +11,6 @@
 - The sheet tool carries the confirm tick its refusal names, so a run over the mark can proceed.
 - The elevation model's resolution, look, 3D terrain and scale sit in the panel, and the three model
   commands follow them.
-- The three model commands declare a dialog form, which a RustGIS release with command forms opens
-  on a ribbon click; 0.6.0 ignores it.
 - A ribbon click on a model button asks first, naming the area and the size; a run with parameters
   skips the ask.
 

@@ -287,144 +287,21 @@
       "label": "Terrain\nKRON86",
       "icon": "relief",
       "help": "Adds the 1 m terrain model of the area, shaded. GUGiK serves PL-KRON86-NH as GeoTIFF.",
-      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
-      "form": [
-        {
-          "name": "area",
-          "label": "Area (layer)",
-          "kind": "polygonLayer",
-          "help": "The layer whose extent becomes the model. Empty uses the area layer or the selection."
-        },
-        {
-          "name": "rozdzielczosc",
-          "label": "Cell size (m)",
-          "kind": "number",
-          "default": 1,
-          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
-        },
-        {
-          "name": "look",
-          "label": "Look",
-          "kind": "choice",
-          "choices": [
-            "colours",
-            "classes",
-            "shading"
-          ],
-          "default": "colours",
-          "help": "Colours by height, equal-interval classes, or a grey hillshade."
-        },
-        {
-          "name": "terrain",
-          "label": "3D terrain",
-          "kind": "bool",
-          "default": true,
-          "help": "Stand the 3D scene on the model's heights."
-        },
-        {
-          "name": "exaggeration",
-          "label": "Terrain scale",
-          "kind": "number",
-          "default": 1.5,
-          "help": "Vertical scale of the 3D terrain, 0 to 20."
-        }
-      ]
+      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}"
     },
     {
       "id": "dem-evr",
       "label": "Terrain\nEVRF2007",
       "icon": "relief",
       "help": "The terrain model in PL-EVRF2007-NH. GUGiK serves it as an ASCII grid, so one click covers less ground than the GeoTIFF.",
-      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
-      "form": [
-        {
-          "name": "area",
-          "label": "Area (layer)",
-          "kind": "polygonLayer",
-          "help": "The layer whose extent becomes the model. Empty uses the area layer or the selection."
-        },
-        {
-          "name": "rozdzielczosc",
-          "label": "Cell size (m)",
-          "kind": "number",
-          "default": 1,
-          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
-        },
-        {
-          "name": "look",
-          "label": "Look",
-          "kind": "choice",
-          "choices": [
-            "colours",
-            "classes",
-            "shading"
-          ],
-          "default": "colours",
-          "help": "Colours by height, equal-interval classes, or a grey hillshade."
-        },
-        {
-          "name": "terrain",
-          "label": "3D terrain",
-          "kind": "bool",
-          "default": true,
-          "help": "Stand the 3D scene on the model's heights."
-        },
-        {
-          "name": "exaggeration",
-          "label": "Terrain scale",
-          "kind": "number",
-          "default": 1.5,
-          "help": "Vertical scale of the 3D terrain, 0 to 20."
-        }
-      ]
+      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}"
     },
     {
       "id": "dem-nmpt",
       "label": "Surface\nNMPT",
       "icon": "relief",
       "help": "The surface model, buildings and trees kept, in PL-KRON86-NH. An ASCII grid.",
-      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
-      "form": [
-        {
-          "name": "area",
-          "label": "Area (layer)",
-          "kind": "polygonLayer",
-          "help": "The layer whose extent becomes the model. Empty uses the area layer or the selection."
-        },
-        {
-          "name": "rozdzielczosc",
-          "label": "Cell size (m)",
-          "kind": "number",
-          "default": 1,
-          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
-        },
-        {
-          "name": "look",
-          "label": "Look",
-          "kind": "choice",
-          "choices": [
-            "colours",
-            "classes",
-            "shading"
-          ],
-          "default": "colours",
-          "help": "Colours by height, equal-interval classes, or a grey hillshade."
-        },
-        {
-          "name": "terrain",
-          "label": "3D terrain",
-          "kind": "bool",
-          "default": true,
-          "help": "Stand the 3D scene on the model's heights."
-        },
-        {
-          "name": "exaggeration",
-          "label": "Terrain scale",
-          "kind": "number",
-          "default": 1.5,
-          "help": "Vertical scale of the 3D terrain, 0 to 20."
-        }
-      ]
+      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}"
     },
     {
       "id": "dem-style",
@@ -1598,14 +1475,9 @@
       "A download above this size asks first: the form's confirm tick, or a second press for a command.": "Pobranie powyżej tego rozmiaru pyta najpierw: zaznaczenie w formularzu albo drugie naciśnięcie polecenia.",
       "Allow large downloads (>100 MB)": "Duże pobrania (>100 MB)",
       "Take a run above the panel's mark, 100 MB by default, up to 256 MB.": "Weź pobranie powyżej progu panelu, domyślnie 100 MB, do 256 MB.",
-      "Cell size (m)": "Rozmiar komórki (m)",
-      "Look": "Wygląd",
       "3D terrain": "Teren 3D",
       "Terrain scale": "Skala terenu",
       "Model look": "Wygląd modelu",
-      "The layer whose extent becomes the model. Empty uses the area layer or the selection.": "Warstwa, której zasięg staje się modelem. Puste bierze warstwę obszaru albo zaznaczenie.",
-      "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data.": "1 daje komórkę na metr; 5 daje komórkę na pięć metrów i dwadzieścia pięć razy mniej danych.",
-      "Colours by height, equal-interval classes, or a grey hillshade.": "Barwy według wysokości, pasma równych przedziałów albo szare cieniowanie.",
       "Stand the 3D scene on the model's heights.": "Stawia scenę 3D na wysokościach modelu.",
       "Vertical scale of the 3D terrain, 0 to 20.": "Pionowa skala terenu 3D, od 0 do 20.",
       "0 colours, 1 classes, 2 shading.": "0 barwy, 1 pasma, 2 cieniowanie."

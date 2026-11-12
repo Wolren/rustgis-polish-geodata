@@ -103,11 +103,9 @@ Clipem i zastępuje warstwę wynikiem.
 Panel niesie domyślne ustawienia modelu: **Model wysokości 5 m**, **Wygląd modelu** (0 barwy,
 1 pasma, 2 cieniowanie), **Teren 3D** i **Skalę terenu** (0 do 20). Trzy przyciski modelu biorą te
 wartości, a parametr zmienia jedną z nich na jeden przebieg: `{"rozdzielczosc": 5, "look": "shading",
-"terrain": false, "exaggeration": 2}`. **Teren 3D wyłącz** zdejmuje model z podłoża sceny. Polecenia
-modelu deklarują też formularz, który kliknięcie wstęgi otworzy w wydaniach RustGIS z formularzami
-poleceń. Do tego czasu kliknięcie nie niesie opcji, więc najpierw pyta: komunikat podaje obszar i
-rozmiar, a to samo naciśnięcie w ciągu dwóch minut pobiera. Uruchom polecenie z parametrami albo
-naciśnij Uruchom w formularzu, żeby pominąć to pytanie.
+"terrain": false, "exaggeration": 2}`. **Teren 3D wyłącz** zdejmuje model z podłoża sceny. Kliknięcie
+wstęgi nie niesie opcji, więc najpierw pyta: komunikat podaje obszar i rozmiar, a to samo naciśnięcie
+w ciągu dwóch minut pobiera. Uruchom polecenie z parametrami, żeby pominąć to pytanie.
 
 Duża siatka wysokości czeka na drugie naciśnięcie. Pierwsze waży przebieg w megabajtach i nic nie
 pobiera. Drugie, w ciągu 120 s, pobiera. Mała siatka idzie od razu, a pobrana wcześniej liczy się z
