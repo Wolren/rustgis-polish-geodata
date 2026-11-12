@@ -13,6 +13,8 @@
   commands follow them.
 - A ribbon click on a model button asks first, naming the area and the size; a run with parameters
   skips the ask.
+- The three model commands declare a dialog form, which a RustGIS release with command forms opens on
+  a ribbon click; 0.6.0 ignores it.
 
 ### Changed
 

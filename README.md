@@ -168,7 +168,8 @@ download, so the window stays free; the ASCII products (PL-EVRF2007-NH and NMPT)
 and hold the window for the length of the transfer, which the 5 m switch shortens from about sixteen
 seconds to about two. A ribbon click carries no options, so it asks first: the message names the area it
 would read and the size, and the same button within two minutes downloads. Run the command with
-parameters to skip that ask.
+parameters to skip that ask. The three commands also declare a dialog form, which a RustGIS release with
+command forms opens on the click, with its Run downloading.
 
 **Administrative boundaries, the guided way.** The Downloads group carries **Administrative boundaries**, a
 tool form: **Level**, **Voivodeship** as a dropdown of 16, **Powiat or gmina**, a name filter and the
