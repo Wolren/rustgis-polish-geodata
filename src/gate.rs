@@ -1,8 +1,9 @@
 //! The confirmation gate a download passes before its first byte.
 //!
-//! A plugin cannot open a dialog: the box is the download form's tick, and a command without a form
-//! asks for a second press of the same button. One mark serves every download, so a user learns one
-//! rule: a run above the panel's ask size stops and names the size before it fetches.
+//! A plugin command cannot ask with a dialog of its own, so a run above the mark stops and asks for
+//! a second press of the same button, and a tool's form carries the tick. One mark serves every
+//! download, so a user learns one rule: a run above the panel's ask size stops and names its size
+//! before it fetches.
 
 use crate::cache;
 use crate::text::{self, Lang};
@@ -13,6 +14,11 @@ pub const CEILING_MB: f64 = 256.0;
 /// Whether a run of this size needs the confirmation.
 pub fn over(megabytes: f64, mark_mb: i64, confirm: bool) -> bool {
     !confirm && megabytes > mark_mb as f64
+}
+
+/// The most a confirmed run may take: the ceiling, or the mark when the user set it higher.
+pub fn ceiling(mark_mb: i64) -> f64 {
+    CEILING_MB.max(mark_mb as f64)
 }
 
 /// Refuses a tool run above the mark unless the form's tick confirmed it.
@@ -26,7 +32,7 @@ pub fn check(name: &str, megabytes: f64, confirm: bool, lang: Lang) -> Result<()
 
 /// A command's box: the first press leaves the size waiting, the second one within the window runs.
 ///
-/// Answers true when the size needed the press, so the caller knows it may take the ceiling.
+/// Answers true when the size may take the ceiling.
 pub fn second_press(key: &str, name: &str, megabytes: f64, lang: Lang) -> Result<bool, String> {
     let mark = cache::settings().ask_mb;
     if megabytes <= mark as f64 {
@@ -55,8 +61,8 @@ pub fn ask_click(key: &str, name: &str, area: &str, megabytes: f64, lang: Lang) 
 
 /// The byte stop a run takes: the mark unconfirmed, the ceiling with the tick.
 pub fn limit(confirm: bool) -> u64 {
-    let mark = cache::settings().ask_mb as f64;
-    let megabytes = if confirm { CEILING_MB.max(mark) } else { mark };
+    let mark = cache::settings().ask_mb;
+    let megabytes = if confirm { ceiling(mark) } else { mark as f64 };
     (megabytes * 1e6) as u64
 }
 

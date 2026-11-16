@@ -398,7 +398,7 @@ mod tests {
         assert!((megabytes - 6000.0).abs() < 0.1, "{megabytes}");
         let error = refusal(files, megabytes, 50, false, Lang::En).expect("a refusal over the mark");
         assert!(error.contains("6.0 GB"), "{error}");
-        assert!(error.contains("Allow large downloads (>100 MB)"), "{error}");
+        assert!(error.contains("Allow large downloads"), "{error}");
         assert!(refusal(files, megabytes, 50, true, Lang::En).is_none(), "the tick confirms it");
         assert!(refusal(files, 40.0, 50, false, Lang::En).is_none(), "under the mark");
     }

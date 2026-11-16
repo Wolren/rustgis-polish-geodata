@@ -219,7 +219,7 @@ fn configured_run(panel_run: bool, request: &Value) -> bool {
             .any(|name| request.get("params").and_then(|params| params.get(name)).is_some())
 }
 
-/// Confirms one download: an unconfigured click always asks, a configured run only above the mark.
+/// Confirms one download: an unconfigured click always asks, a configured run above the mark too.
 fn confirm_download(
     key: &str,
     name: &str,

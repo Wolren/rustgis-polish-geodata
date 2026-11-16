@@ -104,7 +104,7 @@ pub fn levels(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, Str
         .map(str::trim)
         .filter(|value| !value.is_empty());
     let filter = register_filter(wanted_level.as_str(), (!whole_country).then_some(scope.as_str()), wanted_name);
-    // A command has no form to tick, so the size is confirmed by a second press of the same button.
+    // A command that names no level asks by a second press of the same button.
     let limit = match wfs::estimate(layer, bbox, filter.as_deref(), lang) {
         Some(megabytes) => {
             let pressed = crate::gate::second_press(

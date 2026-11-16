@@ -23,8 +23,8 @@
 
 ### Added
 
-- A download estimated over the confirm mark (100 MB by default) stops before its first byte and names
-  the size, the mark and the form's Allow large downloads (>100 MB) tick.
+- A download estimated over the confirm mark (300 MB by default) stops before its first byte and names
+  the size, the mark and the form's Allow large downloads tick.
 - A command has no form tick, so the elevation model, a WCS coverage and a typed unit download ask
   for a second press within two minutes.
 - The sheet tool carries the confirm tick its refusal names, so a run over the mark can proceed.
@@ -37,9 +37,11 @@
 
 ### Changed
 
+- The confirm mark starts at 300 MB, so a 207 MB surface model runs without a press, and the tick's
+  label no longer names a size it would outgrow.
 - The three model buttons sit on the ribbon in the Elevation group; the Model menu is gone.
 - The panel's size limit and its standing Download even if large tick are one Confirm above (MB)
-  slider, asking at 100 MB by default.
+  slider, asking at 300 MB by default.
 - The elevation, WCS and county commands take the area from a named layer, the area layer or a
   selection. A bare active layer no longer counts.
 
@@ -47,6 +49,8 @@
 
 - A GeoServer view without a primary key pages with a sort on its id attribute, so the county
   download answers where it refused before.
+- A confirmed run stops at the ceiling or the mark, whichever is higher, and the message names that
+  number, so the 256 MB figure no longer contradicts a raised mark.
 
 ### Removed
 

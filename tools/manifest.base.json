@@ -730,10 +730,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -768,10 +768,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -806,10 +806,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -844,10 +844,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -882,10 +882,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -920,10 +920,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -958,10 +958,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -989,10 +989,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -1020,10 +1020,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -1051,10 +1051,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -1110,10 +1110,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ]
     },
@@ -1139,10 +1139,10 @@
         },
         {
           "name": "confirm",
-          "label": "Allow large downloads (>100 MB)",
+          "label": "Allow large downloads",
           "kind": "bool",
           "default": false,
-          "help": "Take a run above the panel's mark, 100 MB by default, up to 256 MB."
+          "help": "Take a run above the panel's mark in one click, without a second press."
         }
       ],
       "help": "Downloads the files the selected index features name in url_do_pobrania into a folder, with a CSV report."
@@ -1477,10 +1477,10 @@
         "kind": "slider",
         "id": "ask-mb",
         "label": "Confirm above (MB)",
-        "help": "A download above this size asks first: the form's confirm tick, or a second press for a command.",
+        "help": "A download above this size asks first: tick its Allow large downloads box, or press its button again.",
         "min": 5,
         "max": 500,
-        "default": 100,
+        "default": 300,
         "steps": true,
         "command": "ustawienia"
       },
@@ -1832,9 +1832,9 @@
       "Downloads the files the selected index features name in url_do_pobrania into a folder, with a CSV report.": "Pobiera pliki wskazane w polu url_do_pobrania przez wybrane obiekty skorowidza do folderu, z raportem CSV.",
       "Confirm above (MB)": "Potwierdzaj powyżej (MB)",
       "Stores the panel's confirm mark and its clip setting, so the tools use them without the form.": "Zapisuje próg potwierdzenia z panelu i ustawienie przycinania, żeby narzędzia brały je bez formularza.",
-      "A download above this size asks first: the form's confirm tick, or a second press for a command.": "Pobranie powyżej tego rozmiaru pyta najpierw: zaznaczenie w formularzu albo drugie naciśnięcie polecenia.",
-      "Allow large downloads (>100 MB)": "Duże pobrania (>100 MB)",
-      "Take a run above the panel's mark, 100 MB by default, up to 256 MB.": "Weź pobranie powyżej progu panelu, domyślnie 100 MB, do 256 MB.",
+      "A download above this size asks first: tick its Allow large downloads box, or press its button again.": "Pobranie powyżej tego rozmiaru pyta najpierw: zaznacz pole Duże pobrania albo naciśnij przycisk jeszcze raz.",
+      "Allow large downloads": "Duże pobrania",
+      "Take a run above the panel's mark in one click, without a second press.": "Bierze pobranie powyżej progu panelu jednym kliknięciem, bez drugiego naciśnięcia.",
       "3D terrain": "Teren 3D",
       "Terrain scale": "Skala terenu",
       "Model look": "Wygląd modelu",

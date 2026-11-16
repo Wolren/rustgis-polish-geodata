@@ -126,7 +126,7 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
             lang,
             layer.name,
             megabytes,
-            crate::gate::CEILING_MB,
+            crate::gate::ceiling(crate::cache::settings().ask_mb),
         ));
     }
     if download.truncated {
