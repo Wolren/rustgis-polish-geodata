@@ -27,6 +27,12 @@ PARCELS = os.path.join(FIXTURES, "parcels.geojson")
 
 # The commands that cannot run without an argument, and the argument that proves them.
 PARAMS = {
+    "dodaj-usluge": {
+        "rodzaj": "wms",
+        "url": "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution",
+        "warstwa": "Raster",
+        "nazwa": "ORTO (smoke)",
+    },
     "eziudp": {"teryt": "1465"},
     # The geocoder wants the city first: "Marszałkowska 1, Warszawa" finds nothing.
     "geokoduj": {"adres": "Warszawa, Marszałkowska 1"},

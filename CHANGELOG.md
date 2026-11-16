@@ -23,6 +23,12 @@
 
 ### Added
 
+- **Add service by URL** (`dodaj-usluge`) adds one layer of a WMS or one type of a WFS from an
+  address the catalogues do not hold, with a dialog form for the kind, the address, the layer or
+  type and a name. A WFS takes the features on screen, so a whole type is never pulled by accident.
+- A LIDAR sheet index is one of the datasets the sheet tool lists and adds (`pobierz-skorowidz-inne`),
+  and the app reads the `.laz` tiles it names: measured 2026-11-16, a LIDAR index over the test area
+  answered 4 features, and a LAS file read as a point cloud of 6 features in place a view at a time.
 - The Elevation group carries a **Download a grid model** tool: it fetches an EVRF2007 terrain or an
   NMPT surface grid in the background, with progress and Cancel, into the cache under the name the
   model's button reads. The button then adds it at once, so a 207 MB surface grid no longer holds

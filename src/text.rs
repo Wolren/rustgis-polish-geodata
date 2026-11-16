@@ -620,6 +620,31 @@ pub fn pick_dataset(lang: Lang) -> String {
     .to_string()
 }
 
+/// The address field of the add-by-URL command, before anything is asked of the service.
+pub fn service_needs_url(lang: Lang) -> String {
+    pick!(
+        lang,
+        "name the service's address, for example https://server/ows",
+        "podaj adres usługi, np. https://server/ows"
+    )
+    .to_string()
+}
+
+/// The layer or type field of the add-by-URL command.
+pub fn service_needs_layer(lang: Lang) -> String {
+    pick!(
+        lang,
+        "name the service's layer or type, as its capabilities list it",
+        "podaj warstwę albo typ usługi, tak jak je wymienia dokument capabilities"
+    )
+    .to_string()
+}
+
+/// A kind that is neither a WMS nor a WFS.
+pub fn service_bad_kind(lang: Lang) -> String {
+    pick!(lang, "a service is wms or wfs", "usługa to wms albo wfs").to_string()
+}
+
 pub fn area_not_passed(lang: Lang, area: &str) -> String {
     pick!(
         lang,

@@ -668,6 +668,46 @@
       "params": "{\"url\": \"<GetCoverage URL>\", \"nazwa\": \"Layer name\"}"
     },
     {
+      "id": "dodaj-usluge",
+      "label": "Add service\nby URL",
+      "icon": "globe_view",
+      "help": "Adds one layer of a WMS, or one type of a WFS, from an address the catalogues do not list. Name the kind, the address and the layer or type.",
+      "params": "{\"rodzaj\": \"wms\", \"url\": \"https://server/ows\", \"warstwa\": \"layer or type name\", \"nazwa\": \"Layer name (optional)\"}",
+      "form": [
+        {
+          "name": "rodzaj",
+          "label": "Kind",
+          "kind": "choice",
+          "choices": [
+            "wms",
+            "wfs"
+          ],
+          "default": "wms",
+          "help": "wms for a map overlay, wfs for the features behind it."
+        },
+        {
+          "name": "url",
+          "label": "Address",
+          "kind": "text",
+          "required": true,
+          "help": "The service address, without a request: https://server/ows or https://server/geoserver/wfs."
+        },
+        {
+          "name": "warstwa",
+          "label": "Layer or type",
+          "kind": "text",
+          "required": true,
+          "help": "One layer of a WMS, several separated by commas, or the type name of a WFS, namespace included. A WFS takes the features on screen."
+        },
+        {
+          "name": "nazwa",
+          "label": "Name",
+          "kind": "text",
+          "help": "The layer's name on the map. Empty uses the layer or type."
+        }
+      ]
+    },
+    {
       "id": "rejestr-gios-halas",
       "label": "GIOŚ:\nhałas",
       "icon": "layers",
@@ -3470,6 +3510,7 @@
             "icon": "globe_view",
             "help": "Six services the EZiUDP register proved and this catalogue has no entry for: GIOŚ monitoring and three cities' own EGiB.",
             "items": [
+              "dodaj-usluge",
               "rejestr-gios-halas",
               "rejestr-gios-powietrze",
               "rejestr-gios-wody",
@@ -3835,6 +3876,15 @@
       "Powiat or gmina (empty uses the unit chosen in the panel)": "Powiat albo gmina (puste = jednostka z panelu)",
       "A name or a TERYT code such as 1416 or Ostrowski. Leave it empty to use the unit chosen in the panel tree.": "Nazwa albo kod TERYT, np. 1416. Puste pole bierze jednostkę wybraną w drzewie panelu.",
       "Cell (m)": "Komórka (m)",
+      "Add service\nby URL": "Dodaj usługę\nz adresu",
+      "Adds one layer of a WMS, or one type of a WFS, from an address the catalogues do not list. Name the kind, the address and the layer or type.": "Dodaje jedną warstwę WMS albo jeden typ WFS z adresu, którego nie ma w katalogach. Podaj rodzaj, adres i warstwę albo typ.",
+      "Kind": "Rodzaj",
+      "Layer or type": "Warstwa albo typ",
+      "Name": "Nazwa",
+      "One layer of a WMS, several separated by commas, or the type name of a WFS, namespace included. A WFS takes the features on screen.": "Jedna warstwa WMS, kilka rozdzielonych przecinkami, albo nazwa typu WFS razem z przestrzenią nazw. WFS bierze obiekty widoczne na ekranie.",
+      "The layer's name on the map. Empty uses the layer or type.": "Nazwa warstwy na mapie. Puste pole bierze warstwę albo typ.",
+      "The service address, without a request: https://server/ows or https://server/geoserver/wfs.": "Adres usługi, bez żądania: https://server/ows albo https://server/geoserver/wfs.",
+      "wms for a map overlay, wfs for the features behind it.": "wms to nakładka na mapie, wfs to obiekty pod nią.",
       "1 m": "1 m",
       "5 m": "5 m",
       "10 m": "10 m",

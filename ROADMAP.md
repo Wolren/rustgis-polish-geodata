@@ -40,6 +40,13 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 
 - Panel z drzewem 16 województw, 380 powiatów, 2 479 gmin; obszar z PRG, rysowanie, zaznaczenie,
   przycinanie do granicy. Formularze mają domyślne wartości.
+- Polecenie `dodaj-usluge` dodaje warstwę WMS albo typ WFS z adresu spoza katalogów, z formularzem
+  rodzaju, adresu, warstwy i nazwy; WFS bierze obiekty z widoku. To 256. polecenie, więc kolejne
+  wymaga zwolnienia miejsca.
+- LIDAR: aplikacja czyta LAS 1.0-1.4 i LAZ (także COPC) jako chmurę punktów w miejscu, widok po
+  widoku; zmierzone 2026-11-16 na syntetycznym LAS: 6 obiektów. Skorowidze LIDAR 2010-2026 są na
+  liście narzędzia skorowidzów (4 obiekty nad obszarem testowym). Brakuje masowego dodania katalogu
+  z pobranymi kafelkami, a na to nie ma już miejsca w limicie poleceń.
 - Pobranie powiatu i rejestru stronicuje po cztery żądania naraz, jak narzędzia zestawów, a lista
   typów i schemat idą z cache. Na lokalnym WFS z 9 000 działek: 5,39 s i 15 żądań przed, 1,82 s i 11
   po. Przy 1,6 s na żądanie u GUGiK zysk jest większy, bo to oczekiwanie się nakłada.
@@ -82,6 +89,8 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 ### Host (RustGIS)
 
 - R1 utrata projektu, R3 nazwy warstw, R6 wyprane style, R12 nagłówki dla usług z poświadczeniami.
+- Brak pola `shortcut` w `CommandDecl` manifestu wtyczki, więc wtyczka nie zadeklaruje skrótu
+  klawiszowego dla swoich poleceń; do zgłoszenia upstream.
 - #2285 ASCII grid z adresu WCS: `crs` dla siatki i rozpoznanie nagłówka ESRI w sniffie, żeby pokrycie
   szło przez `layer.addUrl`. Wtedy model bez GeoTIFF-u nie potrzebuje narzędzia pobierającego w tle.
 - Otwieranie panelu z polecenia; menu kontekstowe wtyczek.

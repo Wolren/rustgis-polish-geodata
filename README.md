@@ -135,6 +135,11 @@ Six tools take WFS data by dataset: 106 map datasets and 162 sheet indexes. GDOÅ
 area types. Four package tools put a sheet index on the map and fetch the files its features point
 at.
 
+A server the catalogues do not list goes in through **Add service by URL** in the WMS group's
+Register menu: pick `wms` for an overlay or `wfs` for features, give the service address, the layer or
+type, and a name. A WFS takes the features on screen, so a whole county-sized type never downloads by
+accident.
+
 | Limit | Value |
 | --- | --- |
 | Confirm mark | 300 MB by default, the panel slider sets 5 to 500 MB |
@@ -350,8 +355,12 @@ commands, the limits and the download tools while the plugin is on.
 - Wody Polskie commands put all of a service's layers on the map unless `warstwa` names one.
 - A county may publish several WFS addresses. The county EGiB command tries each before it refuses.
 - GUGiK's WFS answers GML only. The plugin converts it locally to GeoJSON, streamed.
-- No LAZ files and no geodatabases from dane.gov.pl. The package tools take what the sheet index's
-  `url_do_pobrania` points at.
+- No geodatabases from dane.gov.pl. The package tools take what the sheet index's `url_do_pobrania`
+  points at.
+- LIDAR tiles arrive as `.laz`, which the app reads as a point cloud in place, a view at a time. A
+  sheet index for one year (2010 to 2026, and 2018 and 2019 in both datums) is a dataset the sheet
+  tool lists; the package tool then downloads the tiles it names, and Add Data puts a tile on the
+  map. Bulk-adding a downloaded folder is the one step left to a command.
 - An empty area stops before the first request, which saves a page.
 
 ## Repository

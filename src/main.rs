@@ -37,6 +37,7 @@ mod text;
 mod tile;
 mod tm;
 mod tool;
+mod usluga;
 mod uug;
 mod uldk;
 mod wcs;
@@ -121,6 +122,7 @@ fn run(
         "rejestr-pobierz" => egib::from_register(host, params, lang),
         "zapisz-gpkg" => save::run(host, request, lang),
         "wmts" => wmts::add(host, params, lang),
+        "dodaj-usluge" => usluga::add(host, params, lang),
         "dodaj-wcs" => wcs::add_url(host, params, lang),
         "obszar-anuluj" => obszar::abort(host, lang),
         "obszar-wyczysc" => obszar::clear(host, lang),

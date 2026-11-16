@@ -84,6 +84,10 @@ Siedem narzędzi bierze dane WFS po zbiorze: 106 zbiorów mapowych i 162 skorowi
 typów obszarów chronionych. Cztery narzędzia paczek kładą skorowidz jako warstwę i pobierają pliki,
 które wskazują jego obiekty.
 
+Serwer, którego nie ma w katalogach, wchodzi przez **Dodaj usługę z adresu** w menu Rejestr grupy
+WMS: wybierz `wms` dla nakładki albo `wfs` dla obiektów, podaj adres usługi, warstwę albo typ i nazwę.
+WFS bierze obiekty widoczne na ekranie, więc typ wielkości powiatu nie ściągnie się przypadkiem.
+
 | Limit | Wartość |
 | --- | --- |
 | Próg potwierdzenia | 300 MB domyślnie, w panelu suwak 5 do 500 MB |
@@ -232,8 +236,12 @@ narzędzia pobierania, dopóki wtyczka jest włączona.
 - Pokrycie WCS w komórce drobniejszej, niż pozwala jego budżet 12 s, jest odrzucane; komunikat podaje komórkę, która się mieści.
 - Przycinanie tnie po poligonach granicy.
 - WFS GUGiK odpowiada tylko GML-em. Wtyczka zamienia go lokalnie na GeoJSON.
-- Brak plików LAZ i geobaz z dane.gov.pl. Narzędzia paczek biorą to, co wskazuje pole
-  `url_do_pobrania` w skorowidzu.
+- Brak geobaz z dane.gov.pl. Narzędzia paczek biorą to, co wskazuje pole `url_do_pobrania`
+  w skorowidzu.
+- Kafelki LIDAR przychodzą jako `.laz`, które aplikacja czyta jako chmurę punktów w miejscu, widok po
+  widoku. Skorowidz jednego roku (2010 do 2026, a 2018 i 2019 w obu układach) jest zbiorem na liście
+  narzędzia skorowidzów; narzędzie paczek pobiera wskazane kafelki, a Dodaj dane kładzie kafelek na
+  mapie. Masowe dodanie pobranego katalogu to jedyny krok, którego brakuje do polecenia.
 
 ## Repozytorium
 
