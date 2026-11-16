@@ -74,6 +74,8 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 ### Host (RustGIS)
 
 - R1 utrata projektu, R3 nazwy warstw, R6 wyprane style, R12 nagłówki dla usług z poświadczeniami.
+- #2285 ASCII grid z adresu WCS: `crs` dla siatki i rozpoznanie nagłówka ESRI w sniffie, żeby pokrycie
+  szło przez `layer.addUrl`. Wtedy model bez GeoTIFF-u nie potrzebuje narzędzia pobierającego w tle.
 - Otwieranie panelu z polecenia; menu kontekstowe wtyczek.
 
 ### Odłożone
