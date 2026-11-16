@@ -76,7 +76,7 @@ RustGIS 0.5.0 or newer.
 | Group | What it holds |
 | --- | --- |
 | **Basemaps** | 4 raster maps, 4 vector overlays and any WMTS: orthophoto, BDOT10k, parcels, addresses, boundaries |
-| **Area** | area from the view, draw, rectangle, adopt, cancel, remove |
+| **Area** | area from the view, draw, cancel, remove; the panel picks a box |
 | **Tools** | the panel and the clip to a boundary |
 | **WMS overlays** | eleven menus: GUGiK (76 through three menus), historical maps (11), PIG geology (11), institutions and heritage (17), Wody Polskie (32), Cartomatic (45 through two menus), Register (6), County data (BDOT500, GESUT) |
 | **WCS (coverage)** | eight coverages through two menus: three orthophoto series, five terrain and surface models |
@@ -93,15 +93,20 @@ features that touch the area, so the clip is what cuts them to the boundary.
 
 ## Area
 
-Every download needs an area layer. Five buttons make one, and three commands set it from a script:
+Every download needs an area layer. Four buttons and one panel pick make one, and three commands
+set it from a script:
 
 | Button | What it does |
 | --- | --- |
 | **Area from the view** | saves the current view as the area, exactly what you see |
 | **Draw area** | draws a polygon, and the download follows the shape |
-| **Draw rectangle** | arms the app's rectangle tool, which draws a graphic |
-| **Rectangle to area** | moves that graphic into the area layer |
+| **Cancel** | drops the drawing tool and leaves the map in Explore |
 | **Remove area** | starts from an empty layer |
+| **Area from a box** (panel) | drags a box on the map, and the box becomes the area |
+
+The panel's pick asks RustGIS 0.7.0 for a place on the map, so the plugin never reads a graphics
+layer. One drag writes the degrees into the area layer as they are, and nothing waits for the next
+command to collect them.
 
 A person picks a unit in the panel: **Tools › Polish Geodata** opens the pane, and its
 **Administrative unit** tree holds 16 voivodeships, 380 powiaty and 2 479 gminy with search. Choosing a
@@ -109,6 +114,7 @@ node sets the area from PRG, and a script passes `przytnij` to cut a layer in th
 
 | Command | What it takes |
 | --- | --- |
+| `obszar-ramka` | the box the panel's pick took: `{"panel": {"ramka": {"bbox": [west, south, east, north]}}}`, or a drag on the map |
 | `obszar-json` | `{"bbox": [west, south, east, north]}` or `{"geojson": <Feature>}` |
 | `obszar-jednostka` | `{"nazwa": "Poznań", "poziom": "gmina"}` and optional `przytnij` |
 | `obreby` | `{"teryt": "306401_1"}`, the obręby a unit publishes |
@@ -219,9 +225,15 @@ the whole country. A model becomes the 3D scene's ground with `map.terrain`, and
 is set by `exaggeration` from 0 to 20. The look is `colours`, `classes` or `shading`. **Terrain 3D
 off** takes the model off the ground again.
 
-A big grid waits for a second press. The first press counts cells, MB and seconds and downloads
-nothing. The second press, within 120 s, downloads. A small grid goes at once, and a grid already in
-the cache needs no press at all.
+Each model command declares a dialog form, so a ribbon click opens Area, Cell size, Look, 3D terrain
+and Terrain scale, and RustGIS 0.7.0 fills them from the form. The panel's three Add buttons run
+`dem-panel`, `dem-panel-evr` and `dem-panel-nmpt` instead: those declare no form, so one click adds
+the model with the look, terrain and scale the pane shows. The pane's **Model look** is a dropdown
+of the three looks.
+
+A click that names no option counts cells, MB and seconds and downloads nothing; the second press,
+within 120 s, downloads. A dialog's Run and a panel button name the settings, so only a grid above
+the mark asks there. A grid already in the cache needs no press at all.
 
 ## Coverages (WCS)
 

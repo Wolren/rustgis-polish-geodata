@@ -38,13 +38,18 @@ PARAMS = {
     "dem": {"area": "area"},
     "dem-evr": {"area": "area"},
     "dem-nmpt": {"area": "area"},
+    "dem-panel": {"area": "area"},
+    "dem-panel-evr": {"area": "area"},
+    "dem-panel-nmpt": {"area": "area"},
+    # The panel's pick is what sets the area, so the degrees stand in for the drag.
+    "obszar-ramka": {"panel": {"ramka": {"bbox": [16.9, 52.4, 17.0, 52.5]}}},
 }
 # What a command needs on the map before it runs: a street-level view for the county WFS.
 SETUP = {
     "dzialki-z-widoku": [("map.setScale", {"scale": 5000})],
 }
 # The commands that download a model: minutes and megabytes, so they are opt-in.
-SLOW = {"dem", "dem-evr", "dem-nmpt", "dem-style"}
+SLOW = {"dem", "dem-evr", "dem-nmpt", "dem-panel", "dem-panel-evr", "dem-panel-nmpt", "dem-style"}
 
 
 class Session:

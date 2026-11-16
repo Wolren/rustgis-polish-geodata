@@ -60,7 +60,6 @@ pub fn area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, String
         let box_lon = obszar::bounds_of(&rings);
         return Ok(json!({ "rings": rings.len(), "box": box_lon, "unit": name, "level": level }));
     }
-    obszar::drop_drawing(host);
     let layer = obszar::area_layer_name(host, lang)?;
     obszar::fill_polygons(host, &layer, &rings, lang)?;
     host.call("layer.select", json!({ "layer": layer.clone() }))?;

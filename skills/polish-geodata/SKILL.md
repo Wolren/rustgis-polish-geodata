@@ -32,8 +32,7 @@ Every download takes an area layer, a polygon layer on the map. The layer is "Ar
 | `granice` | `{"poziom": "gminy", "zakres": "1416", "filtr": "ostr"}`: one level of state boundaries for the country or a TERYT code, names filtered accents aside |
 | `pobierz-typ` | `{"dane": "Punkty adresowe", "unit": "1464011"}`, one call: the unit sets the area, the dataset downloads and the layer comes cut to the unit |
 | `obszar-rysuj` | arms the polygon tool; a drawn shape lands in the area |
-| `obszar-prostokat` | arms the app's rectangle tool, which draws a graphic |
-| `obszar-przejmij` | moves that graphic into the area layer |
+| `obszar-ramka` | the box the panel's Area from a box pick took: `{"panel": {"ramka": {"bbox": [west, south, east, north]}}}`; one drag on the map sets the area |
 | `obszar-anuluj` | drops a pending drawing |
 | `obszar-wyczysc` | removes the area layer |
 | `obszar-dodaj` | copies the current area to Area 1, Area 2, or takes `{"nazwa": "Gmina A", "bbox": [w, s, e, n]}`; no ribbon button |
@@ -112,18 +111,20 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 
 ## Elevation
 
-- `dem`, `dem-evr`, `dem-nmpt` add a model from the area: `{"area": "<layer>"}` optional.
-- The panel sets the defaults for the next click: **Model look** (0 colours, 1 classes, 2 shading),
-  **3D terrain**, **Terrain scale** (0 to 20) and **Elevation model at 5 m**.
-- **Add terrain KRON86**, **Add terrain EVRF2007** and **Add surface NMPT** run the model with those
-  values in one click.
+- `dem`, `dem-evr`, `dem-nmpt` add a model from the area: `{"area": "<layer>"}` optional. Each declares
+  a dialog form, so a ribbon click opens it and its Run carries Cell size, Look, 3D terrain and scale.
+- The panel sets the defaults for the next click: **Model look** (a dropdown of `colours`, `classes`
+  and `shading`), **3D terrain**, **Terrain scale** (0 to 20) and **Elevation model at 5 m**.
+- **Add terrain KRON86**, **Add terrain EVRF2007** and **Add surface NMPT** run `dem-panel`,
+  `dem-panel-evr` and `dem-panel-nmpt`, which declare no form: one click adds the model with the
+  panel's values, and only a run above the mark asks first.
 - `rozdzielczosc` is the cell in metres (1 or 5); `look` is `colours`, `classes` or `shading`;
   `terrain` is on by default; `exaggeration` runs 0 to 20. A parameter wins over the panel.
 - A model becomes the 3D scene's ground with `map.terrain`, and the message names the height range.
 - `dem-terrain-off` takes the model off the ground again.
 - `dem-style {"layer": "…", "look": "classes"}` restyles a model already on the map.
-- A ribbon click sets no option, so it asks first with the area and the size; a run with parameters
-  goes at once. A host with command forms opens the command's form instead.
+- A click that names no option asks first with the area and the size; a run with parameters goes at
+  once. A block-based script runs the model with `{}` and gets the ask, so name one option.
 - A big grid waits for a second press within 120 s; the first press weighs the run in megabytes.
 
 ## Coverages (WCS)

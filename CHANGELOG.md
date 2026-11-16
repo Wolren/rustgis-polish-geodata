@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### RustGIS 0.7.0
+
+- The plugin needs RustGIS 0.7.0 or newer, and `minRustgisVersion` says so: it now uses picks,
+  dropdowns and command dialogs, which 0.6.0 ignores or refuses.
+- The area comes from a box dragged with the panel's pick: `obszar-ramka` reads the degrees RustGIS
+  answers and writes the area at once. `obszar-prostokat` and `obszar-przejmij` go with the graphics
+  layer they moved, so no command looks for a pending drag any more.
+- The three panel buttons run `dem-panel`, `dem-panel-evr` and `dem-panel-nmpt`, which declare no
+  form. RustGIS 0.7.0 opens a dialog on a panel button too, so the one-click buttons needed commands
+  of their own.
+- The dialog forms of `dem`, the WCS coverages and the county commands open now, so a ribbon click
+  offers Area, Cell size, Look, 3D terrain and Terrain scale.
+- The panel's Model look is a dropdown of `colours`, `classes` and `shading` instead of a 0 to 2
+  slider, so the pane and the dialog name the same three looks.
+- `geokoduj`, `dzialka-id` and `zrodla` declare dialog forms, and the Lookup menu offers the first
+  two: a person types an address or a parcel id instead of getting the example.
+- A panel model button counts as a configured run, so it asks only above the mark. A button carries
+  no value of its own, so the earlier check never matched and every panel click asked first.
+
 ### Added
 
 - A download estimated over the confirm mark (100 MB by default) stops before its first byte and names
@@ -13,15 +32,12 @@
   commands follow them.
 - A ribbon click on a model button asks first, naming the area and the size; a run with parameters
   skips the ask.
-- The three model commands declare a dialog form, which a RustGIS release with command forms opens on
-  a ribbon click; 0.6.0 ignores it.
 - The WCS coverages, `dzialki-powiat`, `rejestr-pobierz`, `pobierz-typ`, `bdot500` and `gesut`
-  declare dialog forms too.
+  declare dialog forms.
 
 ### Changed
 
 - The three model buttons sit on the ribbon in the Elevation group; the Model menu is gone.
-- Three panel buttons add a model with the panel's values in one click, since a command has no form.
 - The panel's size limit and its standing Download even if large tick are one Confirm above (MB)
   slider, asking at 100 MB by default.
 - The elevation, WCS and county commands take the area from a named layer, the area layer or a

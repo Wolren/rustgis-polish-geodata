@@ -109,7 +109,6 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
     let others = list
         .iter()
         .filter(|layer| !text::AREA_LAYERS.contains(&named(layer).as_str()))
-        .filter(|layer| !text::DRAW_LAYERS.contains(&named(layer).as_str()))
         .filter(|layer| layer.get("raster").and_then(Value::as_bool) != Some(true))
         .filter(|layer| features_of(layer) > 0)
         .count();
@@ -158,11 +157,6 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
         granice_item["label"] = json!(text::boundaries_of(lang, &name, level));
     }
     items.insert("granice".into(), granice_item);
-    items.insert(
-        "elevacja-5m".into(),
-        json!({ "value": request.get("panel").and_then(|panel| panel.get("values"))
-            .and_then(|values| values.get("elevacja-5m")).and_then(Value::as_bool).unwrap_or(false) }),
-    );
     items.insert(
         "cache".into(),
         json!({ "text": text::cache_text(lang, files, bytes) }),

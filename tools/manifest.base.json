@@ -18,7 +18,7 @@
         "bin/polish-geodata-linux"
       ]
     },
-    "minRustgisVersion": "0.5.0",
+    "minRustgisVersion": "0.7.0",
     "permissions": [
       "edit",
       "files",
@@ -152,18 +152,11 @@
       "params": "{}"
     },
     {
-      "id": "obszar-prostokat",
-      "label": "Draw\nrectangle",
+      "id": "obszar-ramka",
+      "label": "Area\nfrom box",
       "icon": "g_rect",
-      "help": "Drag a rectangle with the app's own rectangle tool, which draws a graphic. Rectangle to area moves it into the area layer; the next command does that on its own.",
-      "params": "{}"
-    },
-    {
-      "id": "obszar-przejmij",
-      "label": "Rectangle\nto area",
-      "icon": "g_rect",
-      "help": "Moves the rectangle drawn on the map into the area layer and removes the layer it was drawn in. A download and the elevation model use it.",
-      "params": "{} adopts the rectangle drawn on the map"
+      "help": "The panel's Area from a box pick drags a box on the map and runs this command, so one drag sets the area. A download and the elevation model use it.",
+      "params": "{\"panel\": {\"ramka\": {\"bbox\": [west, south, east, north]}}} takes the degrees directly"
     },
     {
       "id": "obszar-json",
@@ -219,7 +212,44 @@
       "label": "Find\nservice",
       "icon": "globe_view",
       "help": "Searches the offline EZiUDP register: every Polish WMS and WFS that answered a real request. Pass dodaj with an id to add the WMS as an overlay.",
-      "params": "{\"szukaj\": \"geologia\", \"instytucja\": \"Warszawy\", \"teryt\": \"14\", \"rodzaj\": \"wms\", \"limit\": 50, \"dodaj\": \"<id>\"}"
+      "params": "{\"szukaj\": \"geologia\", \"instytucja\": \"Warszawy\", \"teryt\": \"14\", \"rodzaj\": \"wms\", \"limit\": 50, \"dodaj\": \"<id>\"}",
+      "form": [
+        {
+          "name": "szukaj",
+          "label": "Search word",
+          "kind": "text",
+          "help": "A word of the dataset's or the institution's name."
+        },
+        {
+          "name": "instytucja",
+          "label": "Institution",
+          "kind": "text",
+          "help": "Keeps one publisher, such as GUGiK or PIG."
+        },
+        {
+          "name": "teryt",
+          "label": "TERYT",
+          "kind": "text",
+          "help": "Keeps one voivodeship, county or commune by the start of its code."
+        },
+        {
+          "name": "rodzaj",
+          "label": "Service kind",
+          "kind": "choice",
+          "choices": [
+            "wms",
+            "wfs"
+          ],
+          "help": "Keeps only WMS services, or only WFS ones."
+        },
+        {
+          "name": "limit",
+          "label": "How many",
+          "kind": "number",
+          "default": 50,
+          "help": "1 to 500 services in the answer."
+        }
+      ]
     },
     {
       "id": "rejestr-widok",
@@ -268,7 +298,28 @@
       "label": "Geocode\naddress",
       "icon": "bookmark",
       "help": "Finds an address with GUGiK's UUG service and adds it as a point: city, street, number, postcode and the PL-1992 position.",
-      "params": "{\"adres\": \"Poznań, Głogowska 10\", \"x\": \"PL-1992 easting (optional)\", \"y\": \"northing (optional)\"}"
+      "params": "{\"adres\": \"Poznań, Głogowska 10\", \"x\": \"PL-1992 easting (optional)\", \"y\": \"northing (optional)\"}",
+      "form": [
+        {
+          "name": "adres",
+          "label": "Address",
+          "kind": "text",
+          "required": true,
+          "help": "City, street and number, as UUG reads them: Poznań, Głogowska 10."
+        },
+        {
+          "name": "x",
+          "label": "PL-1992 easting",
+          "kind": "number",
+          "help": "Optional. With the northing it picks the nearest of several candidates."
+        },
+        {
+          "name": "y",
+          "label": "PL-1992 northing",
+          "kind": "number",
+          "help": "Optional. Only read together with the easting."
+        }
+      ]
     },
     {
       "id": "obreby",
@@ -282,7 +333,39 @@
       "label": "Parcel by\nnumber",
       "icon": "bookmark",
       "help": "Adds the parcel an identifier names, without pointing at the map: id as ULDK writes it, or teryt and numer.",
-      "params": "{\"id\": \"306401_1.0001.14/4\", \"teryt\": \"306401 (instead of id)\", \"obreb\": \"0001\", \"numer\": \"14\", \"arkusz\": \"4\"}"
+      "params": "{\"id\": \"306401_1.0001.14/4\", \"teryt\": \"306401 (instead of id)\", \"obreb\": \"0001\", \"numer\": \"14\", \"arkusz\": \"4\"}",
+      "form": [
+        {
+          "name": "id",
+          "label": "Parcel id",
+          "kind": "text",
+          "help": "ULDK's identifier, as 306401_1.0001.14/4. Leave it empty to build one from the fields below."
+        },
+        {
+          "name": "teryt",
+          "label": "TERYT of the commune",
+          "kind": "text",
+          "help": "Six digits, such as 306401."
+        },
+        {
+          "name": "obreb",
+          "label": "Obręb",
+          "kind": "text",
+          "help": "Four digits, such as 0001."
+        },
+        {
+          "name": "numer",
+          "label": "Parcel number",
+          "kind": "text",
+          "help": "As the cadastre writes it, such as 14."
+        },
+        {
+          "name": "arkusz",
+          "label": "Arkusz",
+          "kind": "text",
+          "help": "The map sheet, for a parcel drawn on more than one."
+        }
+      ]
     },
     {
       "id": "wysokosc",
@@ -462,6 +545,27 @@
           "help": "Vertical scale of the 3D terrain, 0 to 20."
         }
       ]
+    },
+    {
+      "id": "dem-panel",
+      "label": "Terrain KRON86\n(panel)",
+      "icon": "relief",
+      "help": "The panel's Add terrain KRON86 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.",
+      "params": "{}"
+    },
+    {
+      "id": "dem-panel-evr",
+      "label": "Terrain EVRF2007\n(panel)",
+      "icon": "relief",
+      "help": "The panel's Add terrain EVRF2007 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.",
+      "params": "{}"
+    },
+    {
+      "id": "dem-panel-nmpt",
+      "label": "Surface NMPT\n(panel)",
+      "icon": "relief",
+      "help": "The panel's Add surface NMPT button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.",
+      "params": "{}"
     },
     {
       "id": "dem-style",
@@ -1143,8 +1247,6 @@
         "items": [
           "obszar-widok",
           "obszar-rysuj",
-          "obszar-prostokat",
-          "obszar-przejmij",
           "obszar-anuluj",
           "obszar-wyczysc"
         ]
@@ -1245,11 +1347,13 @@
           {
             "menu": "Lookup",
             "icon": "bookmark",
-            "help": "A parcel, an address or the terrain height under the map centre.",
+            "help": "A parcel, an address or a service, by what you type or by the map centre.",
             "items": [
               "parcel",
               "adres-odwrotnie",
               "wysokosc",
+              "dzialka-id",
+              "geokoduj",
               "zrodla"
             ]
           },
@@ -1275,6 +1379,14 @@
         "id": "area",
         "label": "Area to download",
         "text": "Press Area from view to make one."
+      },
+      {
+        "kind": "pick",
+        "id": "ramka",
+        "label": "Area from a box",
+        "help": "Click, then drag a box on the map: the box becomes the area to download.",
+        "shape": "box",
+        "command": "obszar-ramka"
       },
       {
         "kind": "text",
@@ -1394,14 +1506,16 @@
         "default": false
       },
       {
-        "kind": "slider",
+        "kind": "choice",
         "id": "dem-look",
         "label": "Model look",
-        "help": "0 colours, 1 classes, 2 shading.",
-        "min": 0,
-        "max": 2,
-        "default": 0,
-        "steps": true
+        "help": "Colours by height, equal-interval classes, or a grey hillshade.",
+        "options": [
+          { "id": "colours", "label": "Colours" },
+          { "id": "classes", "label": "Classes" },
+          { "id": "shading", "label": "Shading" }
+        ],
+        "default": "colours"
       },
       {
         "kind": "checkbox",
@@ -1424,21 +1538,21 @@
         "kind": "button",
         "id": "add-kron",
         "label": "Add terrain KRON86",
-        "command": "dem",
+        "command": "dem-panel",
         "help": "Adds the terrain model over the area with the panel's look and scale."
       },
       {
         "kind": "button",
         "id": "add-evr",
         "label": "Add terrain EVRF2007",
-        "command": "dem-evr",
+        "command": "dem-panel-evr",
         "help": "Adds the EVRF2007 terrain model, an ASCII grid."
       },
       {
         "kind": "button",
         "id": "add-nmpt",
         "label": "Add surface NMPT",
-        "command": "dem-nmpt",
+        "command": "dem-panel-nmpt",
         "help": "Adds the surface model, buildings and trees kept."
       }
     ]
@@ -1471,6 +1585,11 @@
       "Click the corners, then double-click to close the ring, or press Escape to stop. The shape stays as drawn: a download follows it, and the elevation model covers the rectangle around it.": "Klikaj narożniki, a na końcu kliknij dwukrotnie, aby zamknąć obwód, albo naciśnij Escape, aby przerwać. Kształt zostaje taki, jak narysowany: pobieranie idzie za nim, a model wysokości obejmuje prostokąt wokół niego.",
       "Clip\nto layer": "Przytnij\ndo warstwy",
       "Clips a layer to a boundary layer: the area layer by default, or the one you choose in the panel. A WFS answer returns whole features that touch it; this cuts them.": "Przycina warstwę do granicy: domyślnie do obszaru pobierania, albo do wybranej w panelu. WFS zwraca całe obiekty dotykające granicy; to je tnie.",
+      "Classes": "Klasy",
+      "Click, then drag a box on the map: the box becomes the area to download.": "Kliknij i przeciągnij ramkę na mapie: ramka stanie się obszarem pobierania.",
+      "Colours": "Kolory",
+      "Colours by height, equal-interval classes, or a grey hillshade.": "Kolory według wysokości, klasy o równych przedziałach albo szary cieniowany relief.",
+      "Shading": "Cieniowanie",
       "Control points": "Osnowy i pomiary",
       "Copies the map view into the area layer as a rectangle: one click, and the rectangle is exactly what you see. It is the area a download and the elevation model use.": "Kopiuje widok mapy do warstwy obszaru jako prostokąt: jedno kliknięcie i prostokąt jest dokładnie tym, co widać. To obszar, którego używa pobieranie i model wysokości.",
       "Country, voivodeship, county, commune and city boundaries.": "Granice państwa, województw, powiatów, gmin i miast.",
@@ -1478,9 +1597,7 @@
       "Dataset": "Zbiór",
       "Deletes the stored WFS answers (kept for 7 days by default) and the downloaded elevation grids, so the data is fetched again.": "Usuwa zapisane odpowiedzi WFS (domyślnie trzymane 7 dni) i pobrane siatki wysokości, żeby pobrać dane od nowa.",
       "Downloads": "Pobieranie",
-      "Drag a rectangle with the app's own rectangle tool, which draws a graphic. Rectangle to area moves it into the area layer; the next command does that on its own.": "Przeciągnij prostokąt narzędziem prostokąta z aplikacji, które rysuje grafikę. Prostokąt do obszaru przenosi go do warstwy obszaru; następne polecenie zrobi to samo.",
       "Draw\narea": "Narysuj\nobszar",
-      "Draw\nrectangle": "Narysuj\nprostokąt",
       "Drops the drawing tool and leaves the map in the explore tool. Escape does the same.": "Wyłącza narzędzie rysowania i zostawia mapę w trybie przeglądania. Escape robi to samo.",
       "Elevation": "Wysokości",
       "Filled in when the panel opens.": "Wypełniane przy otwarciu panelu.",
@@ -1489,6 +1606,12 @@
       "GUGiK orthophoto (WMTS, EPSG:3857). Click again to remove it.": "Ortofotomapa GUGiK (WMTS, EPSG:3857). Kliknij ponownie, aby usunąć.",
       "GUGiK types for addresses, buildings and their statistics.": "Typy GUGiK dla adresów, budynków i ich statystyk.",
       "Geocode\naddress": "Geokoduj\nadres",
+      "Address": "Adres",
+      "City, street and number, as UUG reads them: Poznań, Głogowska 10.": "Miejscowość, ulica i numer tak, jak czyta je UUG: Poznań, Głogowska 10.",
+      "PL-1992 easting": "Odcięta PL-1992",
+      "PL-1992 northing": "Rzędna PL-1992",
+      "Optional. With the northing it picks the nearest of several candidates.": "Opcjonalne. Wraz z rzędną wybiera najbliższego z kilku kandydatów.",
+      "Optional. Only read together with the easting.": "Opcjonalne. Czytane tylko razem z odciętą.",
       "Geodetic, gravimetric and magnetic control networks, with their measurements.": "Osnowy geodezyjne, grawimetryczne i magnetyczne wraz z pomiarami.",
       "Geological, hydrogeological and environmental maps of the Polish Geological Institute.": "Mapy geologiczne, hydrogeologiczne i środowiskowe Państwowego Instytutu Geologicznego.",
       "Geology (PIG)": "Geologia (PIG)",
@@ -1501,7 +1624,6 @@
       "Map": "Mapa",
       "Maritime zones, road and rail statistics, historic monuments and the rest.": "Strefy morskie, statystyki dróg i kolei, zabytki oraz pozostałe dane.",
       "Measured when the panel opens.": "Mierzone przy otwarciu panelu.",
-      "Moves the rectangle drawn on the map into the area layer and removes the layer it was drawn in. A download and the elevation model use it.": "Przenosi prostokąt narysowany na mapie do warstwy obszaru i usuwa warstwę, w której go narysowano. Używa go pobieranie i model wysokości.",
       "Offices and courts": "Urzędy i sądy",
       "Open the panel to read the view.": "Otwórz panel, aby odczytać widok.",
       "Orthophoto and DEM": "Ortofoto i NMT",
@@ -1513,6 +1635,16 @@
       "Parcel\nfrom ULDK": "Działka\nz ULDK",
       "Parcel and building boundaries from KIEG (visible from about 1:5,000).": "Granice działek i budynków z KIEG (widoczne od skali ok. 1:5000).",
       "Parcel by\nnumber": "Działka\nz numeru",
+      "Parcel id": "Identyfikator działki",
+      "Parcel number": "Numer działki",
+      "TERYT of the commune": "TERYT gminy",
+      "Obręb": "Obręb",
+      "Arkusz": "Arkusz",
+      "Four digits, such as 0001.": "Cztery cyfry, np. 0001.",
+      "Six digits, such as 306401.": "Sześć cyfr, np. 306401.",
+      "As the cadastre writes it, such as 14.": "Tak, jak zapisuje go kataster, np. 14.",
+      "The map sheet, for a parcel drawn on more than one.": "Arkusz mapy, gdy działka leży na więcej niż jednym.",
+      "ULDK's identifier, as 306401_1.0001.14/4. Leave it empty to build one from the fields below.": "Identyfikator ULDK, np. 306401_1.0001.14/4. Zostaw puste, aby złożyć go z pól poniżej.",
       "Parcels\n(WMS)": "Działki\n(WMS)",
       "Parcels, buildings, addresses, boundaries and place names.": "Działki, budynki, adresy, granice i nazwy geograficzne.",
       "Parcels, buildings, utilities, addresses and administrative boundaries.": "Działki, budynki, uzbrojenie, adresy i granice administracyjne.",
@@ -1523,7 +1655,8 @@
       "Public offices, courts, schools, forests and other institutions.": "Urzędy, sądy, szkoły, nadleśnictwa i inne instytucje.",
       "Raster": "Rastry",
       "Reads the terrain model's height at the map centre, or at x/y given in PL-1992. PL-KRON86-NH, in metres above sea level.": "Odczytuje wysokość modelu terenu pod środkiem mapy albo w punkcie x/y w układzie PL-1992. PL-KRON86-NH, w metrach nad poziomem morza.",
-      "Rectangle\nto area": "Prostokąt\ndo obszaru",
+      "Area\nfrom box": "Obszar\nz ramki",
+      "Area from a box": "Obszar ramką",
       "Area\nfrom view": "Obszar\nz widoku",
       "Refresh the panel": "Odśwież panel",
       "Register\nEZiUDP": "Rejestr\nEZiUDP",
@@ -1533,11 +1666,18 @@
       "Stored answers": "Zapisane odpowiedzi",
       "Set the model's style": "Ustaw styl modelu",
       "Surface\nNMPT": "Pokrycie\nNMPT",
+      "Surface NMPT\n(panel)": "Pokrycie NMPT\n(panel)",
       "Terrain\nEVRF2007": "Teren\nEVRF2007",
+      "Terrain EVRF2007\n(panel)": "Teren EVRF2007\n(panel)",
       "Terrain\nKRON86": "Teren\nKRON86",
+      "Terrain KRON86\n(panel)": "Teren KRON86\n(panel)",
       "The GUGiK feature type to download.": "Typ obiektów GUGiK do pobrania.",
       "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time.": "Odpowiedzi są trzymane 7 dni, więc powtórne pobranie nic nie kosztuje. Zaznacz, aby następnym razem pobrać świeże dane.",
       "The layer whose extent is downloaded. Make one with Area from view, or point at a layer of your own; a selection on it narrows the download.": "Warstwa, której zasięg jest pobierany. Naciśnij przycisk Obszar z widoku, aby ją utworzyć, albo wskaż własną warstwę; zaznaczenie na niej zawęża pobieranie.",
+      "The panel's Add surface NMPT button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj pokrycie NMPT w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
+      "The panel's Add terrain EVRF2007 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj teren EVRF2007 w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
+      "The panel's Add terrain KRON86 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj teren KRON86 w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
+      "The panel's Area from a box pick drags a box on the map and runs this command, so one drag sets the area. A download and the elevation model use it.": "Przycisk Obszar ramką w panelu przeciąga ramkę na mapie i uruchamia to polecenie, więc jedno przeciągnięcie ustawia obszar. Używa go pobieranie i model wysokości.",
       "The map view, the area to download, the catalogue and the stored answers, with the buttons that act on them.": "Widok mapy, obszar pobierania, katalog i zapisane odpowiedzi oraz przyciski, które na nich działają.",
       "The surface model, buildings and trees kept, in PL-KRON86-NH. An ASCII grid.": "Model pokrycia, z budynkami i drzewami, w PL-KRON86-NH. Siatka ASCII.",
       "The terrain model in PL-EVRF2007-NH. GUGiK serves it as an ASCII grid, so one click covers less ground than the GeoTIFF.": "Model wysokości w PL-EVRF2007-NH. GUGiK udostępnia go jako siatkę ASCII, więc jedno kliknięcie obejmuje mniejszy obszar niż GeoTIFF.",
@@ -1566,7 +1706,7 @@
       "Folder": "Folder",
       "The folder the files and the CSV report are written to.": "Folder, do którego trafiają pliki i raport CSV.",
       "Lookup": "Wyszukiwanie",
-      "A parcel, an address or the terrain height under the map centre.": "Działka, adres albo wysokość terenu pod środkiem mapy.",
+      "A parcel, an address or a service, by what you type or by the map centre.": "Działka, adres albo usługa, po wpisanym tekście albo pod środkiem mapy.",
       "Address\nat point": "Adres\nw punkcie",
       "The GDOŚ feature type to download.": "Typ obiektów GDOŚ do pobrania.",
       "Datasets": "Zbiory",
@@ -1577,6 +1717,16 @@
       "Orthophoto": "Ortofoto",
       "Download\nsettings": "Ustawienia\npobierania",
       "Find\nservice": "Znajdź\nusługę",
+      "Search word": "Szukane słowo",
+      "Institution": "Instytucja",
+      "TERYT": "TERYT",
+      "Service kind": "Rodzaj usługi",
+      "How many": "Ile",
+      "1 to 500 services in the answer.": "Od 1 do 500 usług w odpowiedzi.",
+      "A word of the dataset's or the institution's name.": "Słowo z nazwy zbioru albo z nazwy instytucji.",
+      "Keeps one publisher, such as GUGiK or PIG.": "Zostawia jednego wydawcę, np. GUGiK albo PIG.",
+      "Keeps one voivodeship, county or commune by the start of its code.": "Zostawia jedno województwo, powiat albo gminę po początku kodu.",
+      "Keeps only WMS services, or only WFS ones.": "Zostawia tylko usługi WMS albo tylko WFS.",
       "Register": "Rejestr",
       "Six services the EZiUDP register proved and this catalogue has no entry for: GIOŚ monitoring and three cities' own EGiB.": "Sześć usług, które rejestr EZiUDP dowiódł, a ten katalog nie ma dla nich wpisu: monitoring GIOŚ i własne EGiB trzech miast.",
       "Update the register": "Aktualizuj rejestr",
@@ -1690,7 +1840,6 @@
       "Model look": "Wygląd modelu",
       "Stand the 3D scene on the model's heights.": "Stawia scenę 3D na wysokościach modelu.",
       "Vertical scale of the 3D terrain, 0 to 20.": "Pionowa skala terenu 3D, od 0 do 20.",
-      "0 colours, 1 classes, 2 shading.": "0 barwy, 1 pasma, 2 cieniowanie.",
       "Cell size (m)": "Rozmiar komórki (m)",
       "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data.": "1 daje komórkę na metr; 5 daje komórkę na pięć metrów i dwadzieścia pięć razy mniej danych.",
       "Look": "Wygląd",

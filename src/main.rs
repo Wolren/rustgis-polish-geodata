@@ -93,16 +93,7 @@ fn run(
     host: &mut host::Host,
     lang: Lang,
 ) -> Result<Value, String> {
-    // A rectangle dragged on the map becomes the area before a command that reads it runs.
-    if !matches!(
-        id,
-        "obszar-prostokat" | "obszar-przejmij" | "obszar-widok" | "obszar-json" | "obszar-anuluj"
-            | "obszar-wyczysc"
-    ) {
-        if let Err(e) = obszar::take_rectangle(host, lang) {
-            host.notify(&e);
-        }
-    }
+    // A box dragged with the panel's pick runs `obszar-ramka` at once, so no area waits here.
     if let Some(overlay) = catalog::overlay(id) {
         return tile::toggle(host, overlay, lang);
     }
@@ -115,9 +106,7 @@ fn run(
     }
     let mut answer = match id {
         "obszar-rysuj" => obszar::draw(host, lang),
-        "obszar-prostokat" => obszar::draw_rectangle(host, lang),
-        "obszar-przejmij" => obszar::take_rectangle(host, lang)?
-            .ok_or_else(|| text::area_nothing_drawn(lang)),
+        "obszar-ramka" => obszar::from_pick(host, request, lang),
         "obszar-widok" => obszar::rectangle_from_view(host, lang),
         "obszar-json" => obszar::from_json(host, request, lang),
         "obszar-dodaj" => obszar::add_named(host, request, lang),
@@ -153,6 +142,10 @@ fn run(
         "dem" => nmt::add(host, lang, request, nmt::Kind::TerrainKron),
         "dem-evr" => nmt::add(host, lang, request, nmt::Kind::TerrainEvrf),
         "dem-nmpt" => nmt::add(host, lang, request, nmt::Kind::SurfaceKron),
+        // The panel's own buttons: no dialog, so the model comes with the settings the pane shows.
+        "dem-panel" => nmt::add_from_panel(host, lang, request, nmt::Kind::TerrainKron),
+        "dem-panel-evr" => nmt::add_from_panel(host, lang, request, nmt::Kind::TerrainEvrf),
+        "dem-panel-nmpt" => nmt::add_from_panel(host, lang, request, nmt::Kind::SurfaceKron),
         "dem-style" => nmt::style(host, lang, request),
         "dem-terrain-off" => nmt::terrain_off(host, lang),
         "zoom-polska" => zoom_poland(host, lang),
@@ -181,10 +174,9 @@ fn redraws_panel(id: &str) -> bool {
             | "obszar-json"
             | "obszar-jednostka"
             | "obszar-rysuj"
-            | "obszar-prostokat"
-            | "obszar-przejmij"
+            | "obszar-ramka"
             | "obszar-anuluj"
-            | "obszar-wyczysc"
+            | "obszar-wycysc"
             | "parcel"
             | "adres-odwrotnie"
             | "wyczysc-cache"

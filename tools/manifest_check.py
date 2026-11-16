@@ -24,6 +24,13 @@ PARAM_KINDS = {
     "layer", "vectorLayer", "polygonLayer", "pointLayer", "field", "numericField",
     "number", "text", "choice", "bool", "file",
 }
+# A command dialog takes a raster layer and no file: the command asks for a path itself.
+FORM_KINDS = (PARAM_KINDS - {"file"}) | {"rasterLayer"}
+# A panel widget: docs/plugins.md, "A panel".
+PANEL_KINDS = {"text", "checkbox", "slider", "button", "tree", "form", "choice", "date", "range", "pick"}
+PICK_SHAPES = {"point", "box"}
+MAX_PANEL_ITEMS = 32
+MAX_CHOICES_PANEL = 1_000
 EXTENSION_RE = re.compile(r"[A-Za-z0-9]{1,16}")
 RUN_PLATFORMS = ("windows", "macos", "linux", "default")
 
@@ -92,6 +99,14 @@ def check_manifest(manifest, where):
             pass
         if len(label) > MAX_TEXT:
             bad(f"{where}: command {command['id']}: label too long")
+        form = command.get("form") or []
+        if len(form) > MAX_PARAMS:
+            bad(f"{where}: command {command['id']}: {len(form)} dialog fields, the host allows {MAX_PARAMS}")
+        for field in form:
+            if field.get("kind") not in FORM_KINDS:
+                bad(f"{where}: command {command['id']}: field {field.get('name')!r} has unknown kind")
+            if field.get("kind") == "choice" and not field.get("choices"):
+                bad(f"{where}: command {command['id']}: field {field.get('name')!r} is a choice with no choices")
     for tool in manifest.get("tools", []):
         if not ID_RE.match(tool.get("id", "")) or not tool.get("name"):
             bad(f"{where}: tool {tool.get('id')!r} needs a valid id and a name")
@@ -156,19 +171,57 @@ def check_panel(manifest, where):
         return
     commands = {c.get("id") for c in manifest.get("commands", [])}
     widgets = panel.get("items", [])
-    kinds = {"text", "checkbox", "slider", "button", "tree"}
+    if not 1 <= len(widgets) <= MAX_PANEL_ITEMS:
+        bad(f"{where}: the panel needs 1 to {MAX_PANEL_ITEMS} items")
+    if panel.get("state") and panel["state"] not in commands:
+        bad(f"{where}: the panel's state command {panel['state']!r} is not one of the plugin's commands")
+    keys = []
     for item in widgets:
         kind = item.get("kind")
-        if kind not in kinds:
+        # A button's id is its command's unless the manifest gives one.
+        key = item.get("id") or (item.get("command") if kind == "button" else "")
+        keys.append(key)
+        if kind not in PANEL_KINDS:
             bad(f"{where}: panel item {kind!r} has an unknown kind")
             continue
-        if kind in ("button", "tree") and item.get("command") not in commands:
-            bad(f"{where}: panel item {item.get('command')!r} is not one of the plugin's commands")
-    for widget in widgets:
-        if widget.get("kind") == "slider":
-            low, high = widget.get("min"), widget.get("max")
-            if not isinstance(low, (int, float)) or not isinstance(high, (int, float)) or high <= low:
-                bad(f"{where}: panel slider needs min < max")
+        if not ID_RE.match(key or ""):
+            bad(f"{where}: panel item id {key!r} must be lower-case letters, digits and hyphens")
+        if kind == "text" and item.get("command"):
+            bad(f"{where}: panel text {key!r} runs no command")
+        if kind == "button" and not item.get("command"):
+            bad(f"{where}: panel button {key!r} needs a command")
+        if item.get("command") and item["command"] not in commands:
+            bad(f"{where}: panel item {key!r} runs {item['command']!r}, which is not one of the plugin's commands")
+        if kind == "pick" and item.get("shape", "point") not in PICK_SHAPES:
+            bad(f"{where}: panel pick {key!r} has shape {item.get('shape')!r}, which is not point or box")
+        if kind in ("slider", "range"):
+            low, high = item.get("min"), item.get("max")
+            if not isinstance(low, int) or not isinstance(high, int) or high <= low:
+                bad(f"{where}: panel {kind} {key!r} needs whole-number ends with min < max")
+        elif "min" in item or "max" in item or item.get("steps"):
+            bad(f"{where}: panel item {key!r}: min, max and steps are for sliders and ranges")
+        if kind == "choice":
+            options = item.get("options") or []
+            ids = []
+            for option in options:
+                if not isinstance(option, dict) or not option.get("id"):
+                    bad(f"{where}: panel choice {key!r} has an option without an id")
+                    continue
+                ids.append(option["id"])
+                if not isinstance(option.get("label", ""), str):
+                    bad(f"{where}: panel choice {key!r} has an option label that is not text")
+            if not 1 <= len(options) <= MAX_CHOICES_PANEL:
+                bad(f"{where}: panel choice {key!r} needs 1 to {MAX_CHOICES_PANEL} options")
+            if len(ids) != len(set(ids)):
+                bad(f"{where}: panel choice {key!r} repeats an option id")
+            chosen = item.get("default")
+            if chosen is not None and chosen not in ids:
+                bad(f"{where}: panel choice {key!r} has a default that is not one of its options")
+        elif item.get("options"):
+            bad(f"{where}: panel item {key!r}: options are for a dropdown (choice)")
+    repeated = sorted({key for key in keys if keys.count(key) > 1})
+    if repeated:
+        bad(f"{where}: panel items share an id: {repeated[:3]}")
 
 
 def check_package(path, manifest_path, release):

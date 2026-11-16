@@ -1,9 +1,9 @@
-//! The area layer: a rectangle taken from the map view, or a shape drawn on the map.
+//! The area layer: a rectangle taken from the map view, a box dragged on the map, or a shape drawn.
 //!
-//! RustGIS draws editable features point by point, and its rectangle tool draws a graphic, so a
-//! rectangle comes from the view in one click or from a drag moved into the area by
-//! [`take_rectangle`]. A shape that is drawn stays as drawn; the elevation model, which can only
-//! fetch a rectangle, says which rectangle it is covering.
+//! RustGIS draws editable features point by point, so a shape comes from the polygon tool. A box
+//! comes from the panel's pick, which answers the degrees of the box the user dragged
+//! ([`from_pick`]). A shape that is drawn stays as drawn; the elevation model, which can only fetch
+//! a rectangle, says which rectangle it is covering.
 
 use crate::cache;
 use crate::gk92;
@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 /// How the area layer was made. A model snaps a drawn shape to its box and leaves a rectangle be.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
-    /// A rectangle copied from the map view.
+    /// A rectangle copied from the map view, or a box dragged on the map.
     View,
     /// A shape drawn on the map, kept as it was drawn.
     Drawn,
@@ -89,8 +89,6 @@ fn rectangle(feature: &Value) -> bool {
 
 /// Fills the area layer with the current view, so a rectangle needs no drawing at all.
 pub fn rectangle_from_view(host: &mut Host, lang: Lang) -> Result<Value, String> {
-    // A rectangle dragged but not taken goes, so it cannot overwrite this one later.
-    drop_drawing(host);
     let extent = host.extent()?;
     if extent[2] <= extent[0] || extent[3] <= extent[1] {
         return Err(text::area_no_view(lang));
@@ -139,63 +137,43 @@ pub fn draw(host: &mut Host, lang: Lang) -> Result<Value, String> {
 
 /// Drops the drawing tool. The app also cancels a half-drawn ring on Escape.
 pub fn abort(host: &mut Host, lang: Lang) -> Result<Value, String> {
-    drop_drawing(host);
     host.call("tool.set", json!({ "tool": "explore" }))?;
     host.notify(&text::area_aborted(lang));
     Ok(json!({ "tool": "explore" }))
 }
 
-/// Puts the base app's rectangle tool on the map, drawing into a layer of its own.
-///
-/// That tool draws a graphic and the area layer holds features, so [`take_rectangle`] moves the
-/// drag into the area layer; the next command does the same on its own.
-pub fn draw_rectangle(host: &mut Host, lang: Lang) -> Result<Value, String> {
-    // A rectangle drawn before becomes the area now, so a second drag replaces the first.
-    take_rectangle(host, lang)?;
-    drop_drawing(host);
-    let wanted = text::draw_layer(lang);
-    host.call("graphics.newLayer", json!({ "name": wanted }))?;
-    let name = made_layer(host, wanted).unwrap_or_else(|| wanted.to_string());
-    cache::remember_drawing(&name);
-    host.call("tool.set", json!({ "tool": "graphicRectangle" }))?;
-    host.notify(&text::area_rect_armed(lang));
-    Ok(json!({ "layer": name, "tool": "graphicRectangle", "drawing": true }))
-}
+/// The panel widget the box arrives in: `plugin.json` names it `ramka`, and its command is ours.
+pub const PICK_ID: &str = "ramka";
 
-/// Moves the rectangle dragged on the map into the area layer.
-///
-/// Nothing is taken while nothing was drawn, so a pending drawing waits for the next command.
-pub fn take_rectangle(host: &mut Host, lang: Lang) -> Result<Option<Value>, String> {
-    let Some(drawing) = cache::pending_drawing() else {
-        return Ok(None);
+/// Fills the area layer with the box the panel's pick took on the map.
+pub fn from_pick(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
+    let place = request
+        .get("panel")
+        .and_then(|panel| panel.get("values"))
+        .and_then(|values| values.get(PICK_ID));
+    let Some(place) = place.filter(|value| !value.is_null()) else {
+        return Err(text::area_needs_pick(lang));
     };
-    let features = match host.call("host.features", json!({ "layer": drawing.clone() })) {
-        Ok(f) => f,
-        Err(_) => {
-            // The layer went: the pending drawing goes with it.
-            cache::forget_drawing();
-            return Ok(None);
-        }
-    };
-    let ring = features
-        .get("features")
-        .and_then(Value::as_array)
-        .and_then(|list| list.iter().rev().find_map(rectangle_ring));
-    let Some(ring) = ring else {
-        return Ok(None);
-    };
+    let box_lon = pick_box(place).ok_or_else(|| text::area_pick_crosses(lang))?;
     let name = area_layer(host, lang)?;
     let replaced = present(host, &name)?.unwrap_or(0) > 0;
-    refill(host, &name, &ring, lang)?;
-    host.call("layer.remove", json!({ "layer": [drawing] }))?;
-    cache::forget_drawing();
-    Mode::Drawn.remember();
+    refill(host, &name, &ring(box_lon), lang)?;
+    host.call("layer.select", json!({ "layer": name }))?;
+    host.call("tool.set", json!({ "tool": "explore" }))?;
+    Mode::View.remember();
     if replaced {
         host.notify(&text::area_replaced(lang, &name));
     }
-    let box_lon = bounds(&ring);
-    host.notify(&text::area_from_rectangle(lang, &name, size_km(box_lon)));
-    Ok(Some(json!({ "layer": name, "mode": Mode::Drawn.key(), "box": box_lon })))
+    host.notify(&text::area_from_pick(lang, &name, size_km(box_lon)));
+    Ok(json!({ "layer": name, "mode": Mode::View.key(), "box": box_lon }))
+}
+
+/// The degrees a pick holds: the box the map dragged, or the degrees a script gave.
+fn pick_box(place: &Value) -> Option<[f64; 4]> {
+    let values = place.get("bbox").and_then(Value::as_array)?;
+    let numbers: Vec<f64> = values.iter().filter_map(Value::as_f64).collect();
+    let box_lon = [*numbers.first()?, *numbers.get(1)?, *numbers.get(2)?, *numbers.get(3)?];
+    (box_lon[2] > box_lon[0] && box_lon[3] > box_lon[1]).then_some(box_lon)
 }
 
 /// Fills the area layer from a box or a polygon a script hands in, with no drawing at all.
@@ -205,7 +183,6 @@ pub fn take_rectangle(host: &mut Host, lang: Lang) -> Result<Option<Value>, Stri
 pub fn from_json(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
     let params = request.get("params").cloned().unwrap_or(Value::Null);
     let box_lon = read_box(&params).ok_or_else(|| text::area_needs_box(lang))?;
-    drop_drawing(host);
     let name = area_layer(host, lang)?;
     let replaced = present(host, &name)?.unwrap_or(0) > 0;
     refill(host, &name, &ring(box_lon), lang)?;
@@ -355,53 +332,6 @@ pub(crate) fn collect_points(value: &Value, out: &mut Vec<[f64; 2]>, depth: usiz
     }
 }
 
-/// Removes the layer a drawn rectangle waits in, so the next drag starts empty.
-pub fn drop_drawing(host: &mut Host) {
-    if let Some(name) = cache::pending_drawing() {
-        host.call("layer.remove", json!({ "layer": [name] })).ok();
-        cache::forget_drawing();
-    }
-}
-
-/// The layer `graphics.newLayer` really made: a taken name gets " (2)" appended.
-fn made_layer(host: &mut Host, wanted: &str) -> Option<String> {
-    let layers = host.call("host.layers", json!({})).ok()?;
-    let suffix = format!("{wanted} (");
-    layers
-        .as_array()?
-        .iter()
-        .filter_map(|layer| layer.get("name").and_then(Value::as_str))
-        .find(|name| *name == wanted || name.starts_with(&suffix))
-        .map(str::to_string)
-}
-
-/// The ring of a rectangle graphic, in lon and lat, when the feature is one.
-fn rectangle_ring(feature: &Value) -> Option<Vec<[f64; 2]>> {
-    if feature.get("properties")?.get("kind")?.as_str()? != "rectangle" {
-        return None;
-    }
-    let geometry = feature.get("geometry")?;
-    if geometry.get("type")?.as_str()? != "Polygon" {
-        return None;
-    }
-    let mut ring: Vec<[f64; 2]> = geometry
-        .get("coordinates")?
-        .get(0)?
-        .as_array()?
-        .iter()
-        .map(|point| Some([point.get(0)?.as_f64()?, point.get(1)?.as_f64()?]))
-        .collect::<Option<Vec<_>>>()?;
-    if ring.len() < 4 {
-        return None;
-    }
-    // The area layer's own check wants the first corner last too.
-    if ring.first() != ring.last() {
-        let first = *ring.first()?;
-        ring.push(first);
-    }
-    Some(ring)
-}
-
 /// The box around a ring, as `[west, south, east, north]`.
 fn bounds(ring: &[[f64; 2]]) -> [f64; 4] {
     let mut extent = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
@@ -416,7 +346,6 @@ fn bounds(ring: &[[f64; 2]]) -> [f64; 4] {
 
 /// Removes the area layer, so the next rectangle or shape starts empty.
 pub fn clear(host: &mut Host, lang: Lang) -> Result<Value, String> {
-    drop_drawing(host);
     let layers = host.call("host.layers", json!({}))?;
     let list = layers.as_array().cloned().unwrap_or_default();
     let found = list
@@ -614,31 +543,6 @@ impl Lcg {
     }
 
     #[test]
-    fn a_drawn_rectangle_gives_a_closed_ring_and_its_box() {
-        let drawn = json!({
-            "type": "Feature",
-            "properties": { "kind": "rectangle" },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [[[16.9, 52.4], [17.0, 52.4], [17.0, 52.5], [16.9, 52.5], [16.9, 52.4]]]
-            }
-        });
-        let ring = rectangle_ring(&drawn).expect("a rectangle graphic");
-        assert_eq!(ring.len(), 5);
-        assert_eq!(ring[0], ring[4]);
-        assert_eq!(bounds(&ring), [16.9, 52.4, 17.0, 52.5]);
-        // The app draws the ring closed already, and a second corner never reopens it.
-        assert_eq!(Mode::of(&[drawn.clone()]), Some(Mode::View));
-        // Another graphic, and a rectangle without a shape, are not an area.
-        let mut circle = drawn.clone();
-        circle["properties"]["kind"] = json!("circle");
-        assert_eq!(rectangle_ring(&circle), None);
-        let mut empty = drawn.clone();
-        empty["geometry"] = Value::Null;
-        assert_eq!(rectangle_ring(&empty), None);
-    }
-
-    #[test]
     fn a_view_rectangle_is_read_from_the_geometry() {
         let view = [(16.9, 52.4), (17.0, 52.4), (17.0, 52.5), (16.9, 52.5), (16.9, 52.4)];
         assert_eq!(Mode::of(&[feature(&view)]), Some(Mode::View));
@@ -648,6 +552,23 @@ impl Lcg {
         assert_eq!(Mode::of(&[feature(&view), feature(&view)]), Some(Mode::Drawn));
         assert_eq!(Mode::of(&[]), None, "an empty layer says nothing");
     }
+    /// A box the panel or a script gives: its degrees, and a refusal for what is no box.
+    #[test]
+    fn a_picked_box_is_read_in_degrees() {
+        let place = json!({
+            "bbox": [16.9, 52.4, 17.0, 52.5],
+            "extent": [-1, -2, 3, 4],
+            "crs": "EPSG:3857"
+        });
+        assert_eq!(pick_box(&place), Some([16.9, 52.4, 17.0, 52.5]));
+        // A point is not a box, so the pick that runs this command must be a box pick.
+        assert_eq!(pick_box(&json!({"lon": 16.9, "lat": 52.4})), None);
+        assert_eq!(pick_box(&json!({"bbox": [16.9, 52.4, 17.0]})), None);
+        // A box with no extent, and one across the antimeridian, are refused rather than guessed.
+        assert_eq!(pick_box(&json!({"bbox": [17.0, 52.4, 17.0, 52.4]})), None);
+        assert_eq!(pick_box(&json!({"bbox": [170.0, 52.4, -170.0, 52.5]})), None);
+    }
+
     /// Boxes a script can send: wrong lengths, inverted corners, huge numbers, non-numbers.
     #[test]
     fn a_box_from_a_script_is_read_or_refused_but_never_a_panic() {

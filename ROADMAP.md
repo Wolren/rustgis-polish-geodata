@@ -1,6 +1,6 @@
 # Roadmap
 
-_Stan na 2026-11-11, wtyczka 0.2.1._
+_Stan na 2026-11-16, wtyczka 0.2.1, RustGIS 0.7.0._
 
 Cel: jedna wtyczka do RustGIS, która kondensuje polskie dane, dzieli je najpierw według instytucji,
 potem według tematu, i którą całą da się sterować przez MCP albo przez panel.
@@ -9,8 +9,9 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 
 ### Zakładka i zasada
 
-- 253 polecenia i 15 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
-  usługi i zbiory dla agenta.
+- 255 poleceń i 15 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
+  usługi i zbiory dla agenta. Wtyczka wymaga RustGIS 0.7.0, bo używa wskazania miejsca na mapie,
+  listy rozwijanej w panelu i okien parametrów poleceń.
 - Jedna zasada trzyma wstęgę: polecenie pokazuje coś od razu, narzędzie pobiera w tle z postępem.
 
 ### Usługi i dane
@@ -39,7 +40,12 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 
 - Panel z drzewem 16 województw, 380 powiatów, 2 479 gmin; obszar z PRG, rysowanie, zaznaczenie,
   przycinanie do granicy. Formularze mają domyślne wartości.
-- 193 testy (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
+- RustGIS 0.7.0: ramka z mapy w panelu (`ramka` i `obszar-ramka`) zastąpiła warstwę grafiki, więc
+  zniknęły `obszar-prostokat` i `obszar-przejmij` wraz z czekającym przeciągnięciem. Okna parametrów
+  otwierają się dla `dem`, pokryć WCS, danych powiatowych, `geokoduj`, `dzialka-id` i `zrodla`.
+  Trzy przyciski modelu w panelu mają własne polecenia `dem-panel*`, bo 0.7.0 otwiera okno także
+  z przycisku panelu. Wygląd modelu to lista rozwijana.
+- 203 testy (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
 - CI na Ubuntu, macOS i Windows: testy, manifest, README, pakowanie. Paczka zawiera binarkę Windows
   i Linux (cross-build zig); macOS czeka na SDK.
 
@@ -65,7 +71,7 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 ### Host (RustGIS)
 
 - R1 utrata projektu, R3 nazwy warstw, R6 wyprane style, R12 nagłówki dla usług z poświadczeniami.
-- #1547 okno parametrów polecenia; otwieranie panelu z polecenia; menu kontekstowe wtyczek.
+- Otwieranie panelu z polecenia; menu kontekstowe wtyczek.
 
 ### Odłożone
 

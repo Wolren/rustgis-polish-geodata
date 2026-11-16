@@ -25,7 +25,7 @@ Pythona ani GDAL-a. Wymaga RustGIS 0.5.0 lub nowszego.
 | Grupa | Co zawiera |
 | --- | --- |
 | **Podkłady** | 4 mapy rastrowe, 4 nakładki wektorowe i dowolny WMTS: ortofoto, BDOT10k, działki, adresy, granice |
-| **Obszar** | obszar z widoku, rysowanie, prostokąt, przejęcie, anulowanie, usuwanie |
+| **Obszar** | obszar z widoku, rysowanie, anulowanie, usuwanie; ramkę wskazuje panel |
 | **Narzędzia** | panel i przycinanie do granicy |
 | **WMS (podgląd)** | GUGiK (76), mapy historyczne (11), geologia PIG (11), NID (4), BDL (4), pozostałe instytucje (w tym IMGW 4 i GUS 2), **Więcej map** (Wody Polskie 30, Cartomatic 45), **Rejestr** (6), **Dane powiatowe** (BDOT500, GESUT) |
 | **WCS (pokrycia)** | osiem pokryć w dwóch menu: trzy serie ortofoto, pięć modeli terenu i pokrycia |
@@ -45,15 +45,18 @@ dodać warstwy rastrowej.
 
 ## Obszar
 
-Narzędzie pobierania wymaga warstwy obszaru. Pięć przycisków tworzy jedną:
+Narzędzie pobierania wymaga warstwy obszaru. Cztery przyciski i jedno wskazanie w panelu tworzą jedną:
 
 | Przycisk | Co robi |
 | --- | --- |
 | **Obszar z widoku** | zapisuje bieżący widok jako obszar, dokładnie to, co widać |
 | **Narysuj obszar** | rysuje poligon, a pobieranie idzie za kształtem |
-| **Narysuj prostokąt** | uzbraja narzędzie prostokąta z aplikacji, które rysuje grafikę |
-| **Prostokąt do obszaru** | przenosi tę grafikę do warstwy obszaru |
+| **Anuluj** | wyłącza narzędzie rysowania i zostawia mapę w trybie przeglądania |
 | **Usuń obszar** | zaczyna od pustej warstwy |
+| **Obszar ramką** (panel) | przeciąga ramkę na mapie, a ramka staje się obszarem |
+
+Ramka w panelu prosi RustGIS 0.7.0 o miejsce na mapie, więc wtyczka nie czyta już warstwy grafiki.
+Jedno przeciągnięcie zapisuje stopnie w warstwie obszaru od razu, bez czekania na następne polecenie.
 
 Wtyczka nie zgaduje obszaru z aktywnej warstwy. Narysowany poligon staje się prostokątem dla modelu
 wysokości, a komunikat podaje, którym. Przycinanie w panelu idzie po warstwie obszaru albo po
@@ -100,16 +103,18 @@ najpierw podają rozmiar; pobranie typu waży obiekty usługi przed pierwszym ba
 Filtr WFS zwraca całe obiekty, które dotykają obszaru. **Przytnij do warstwy** tnie je wbudowanym
 Clipem i zastępuje warstwę wynikiem.
 
-Panel niesie domyślne ustawienia modelu: **Model wysokości 5 m**, **Wygląd modelu** (0 barwy,
-1 pasma, 2 cieniowanie), **Teren 3D** i **Skalę terenu** (0 do 20). Trzy przyciski modelu biorą te
+Panel niesie domyślne ustawienia modelu: **Model wysokości 5 m**, **Wygląd modelu** (lista: kolory,
+klasy, cieniowanie), **Teren 3D** i **Skalę terenu** (0 do 20). Trzy przyciski modelu biorą te
 wartości, a parametr zmienia jedną z nich na jeden przebieg: `{"rozdzielczosc": 5, "look": "shading",
 "terrain": false, "exaggeration": 2}`. Trzy przyciski pod suwakami, **Dodaj teren KRON86**,
-**Dodaj teren EVRF2007** i **Dodaj powierzchnię NMPT**, uruchamiają model z tymi wartościami jednym
-kliknięciem. **Teren 3D wyłącz** zdejmuje model z podłoża sceny. Kliknięcie
-wstęgi nie niesie opcji, więc najpierw pyta: komunikat podaje obszar i rozmiar, a to samo naciśnięcie
-w ciągu dwóch minut pobiera. Uruchom polecenie z parametrami, żeby pominąć to pytanie. Trzy polecenia
-deklarują też formularz, który wydanie RustGIS z formularzami poleceń otworzy na kliknięcie, a jego
-Uruchom pobiera.
+**Dodaj teren EVRF2007** i **Dodaj powierzchnię NMPT**, uruchamiają `dem-panel`, `dem-panel-evr`
+i `dem-panel-nmpt`: te polecenia nie mają formularza, więc jedno kliknięcie dodaje model z wartościami
+panelu. **Teren 3D wyłącz** zdejmuje model z podłoża sceny.
+
+Trzy polecenia modelu z wstęgi (`dem`, `dem-evr`, `dem-nmpt`) deklarują formularz, który RustGIS
+0.7.0 otwiera na kliknięcie: Obszar, Rozmiar komórki, Wygląd, Teren 3D i Skalę terenu. Uruchom
+z formularza niesie ustawienia, więc pyta tylko powyżej progu. Kliknięcie, które nie niesie żadnej
+opcji, najpierw waży przebieg i nic nie pobiera.
 
 Duża siatka wysokości czeka na drugie naciśnięcie. Pierwsze waży przebieg w megabajtach i nic nie
 pobiera. Drugie, w ciągu 120 s, pobiera. Mała siatka idzie od razu, a pobrana wcześniej liczy się z

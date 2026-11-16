@@ -43,15 +43,6 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// The panel button that runs this model, so its click counts as a configured run.
-    fn button(self) -> &'static str {
-        match self {
-            Kind::TerrainKron => "add-kron",
-            Kind::TerrainEvrf => "add-evr",
-            Kind::SurfaceKron => "add-nmpt",
-        }
-    }
-
     pub fn surface(self) -> bool {
         matches!(self, Kind::SurfaceKron)
     }
@@ -94,6 +85,26 @@ impl Kind {
 
 /// Adds the elevation model of the area, or says what the area needs.
 pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<Value, String> {
+    add_asking(host, lang, request, kind, false)
+}
+
+/// Adds the model from the panel's button, which shows the settings the run uses: it never asks.
+pub fn add_from_panel(
+    host: &mut Host,
+    lang: Lang,
+    request: &Value,
+    kind: Kind,
+) -> Result<Value, String> {
+    add_asking(host, lang, request, kind, true)
+}
+
+fn add_asking(
+    host: &mut Host,
+    lang: Lang,
+    request: &Value,
+    kind: Kind,
+    panel_run: bool,
+) -> Result<Value, String> {
     let cell = cell_of(request);
     let (source, features) = area(host, lang, request, text::nmt_needs_area(lang))?;
     let boxes = envelopes(&features).ok_or_else(|| text::area_no_geometry(lang, &source))?;
@@ -116,10 +127,7 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
     // The box names the run, so the second press confirms this exact model, not the previous one.
     let key = format!("{}:{x0},{y0},{width}x{height}", kind.coverage());
     // A ribbon click sets no option, so it asks first; a dialog, a script or the panel's button runs.
-    let configured = panel_bool(request, kind.button()) == Some(true)
-        || ["area", "look", "colours", "terrain", "exaggeration", "rozdzielczosc"]
-            .iter()
-            .any(|name| request.get("params").and_then(|params| params.get(name)).is_some());
+    let configured = configured_run(panel_run, request);
     let name = if kind.tiff() {
         // The app downloads a GeoTIFF off the frame, so it may answer that the file is on its way.
         confirm_download(&key, &wanted, &source, megabytes, configured, lang)?;
@@ -203,6 +211,14 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value, kind: Kind) -> Result<V
     }))
 }
 
+/// Whether the run named its own options: a dialog or a script gives them, and the panel's button is one.
+fn configured_run(panel_run: bool, request: &Value) -> bool {
+    panel_run
+        || ["area", "look", "colours", "terrain", "exaggeration", "rozdzielczosc"]
+            .iter()
+            .any(|name| request.get("params").and_then(|params| params.get(name)).is_some())
+}
+
 /// Confirms one download: an unconfigured click always asks, a configured run only above the mark.
 fn confirm_download(
     key: &str,
@@ -283,21 +299,38 @@ impl Look {
 pub(crate) fn look_of(request: &Value) -> Look {
     let params = request.get("params");
     if let Some(named) = params.and_then(|p| p.get("look")).and_then(Value::as_str) {
-        return match named.to_ascii_lowercase().as_str() {
-            "shading" | "hillshade" => Look::Shading,
-            "classes" | "classify" | "bands" => Look::Classes,
-            _ => Look::Colours,
-        };
+        return look_named(named);
     }
     if let Some(colours) = params.and_then(|p| p.get("colours")).and_then(Value::as_bool) {
         return if colours { Look::Classes } else { Look::Shading };
     }
-    // The panel's Model look slider: 0 colours, 1 classes, 2 shading.
+    // The panel's Model look: the dropdown's name, or the 0 to 2 a slider sent before it.
+    if let Some(named) = panel_text(request, "dem-look") {
+        return look_named(named);
+    }
     match panel_number(request, "dem-look") {
         Some(1) => Look::Classes,
         Some(2) => Look::Shading,
         _ => Look::Colours,
     }
+}
+
+/// The look a name gives: the names the dialog's choice and the panel's dropdown both offer.
+fn look_named(name: &str) -> Look {
+    match name.to_ascii_lowercase().as_str() {
+        "shading" | "hillshade" => Look::Shading,
+        "classes" | "classify" | "bands" => Look::Classes,
+        _ => Look::Colours,
+    }
+}
+
+/// Text a panel widget holds, when the host sends the panel with the request.
+fn panel_text<'a>(request: &'a Value, widget: &str) -> Option<&'a str> {
+    request
+        .get("panel")
+        .and_then(|panel| panel.get("values"))
+        .and_then(|values| values.get(widget))
+        .and_then(Value::as_str)
 }
 
 /// A whole number a panel widget holds, when the host sends the panel with the request.
@@ -869,11 +902,14 @@ mod tests {
         assert_eq!(exaggeration(&asked), Some(2.5));
     }
 
+    /// A panel button carries no value of its own, so the run is configured by where it came from.
     #[test]
     fn a_panel_button_counts_as_a_configured_run() {
-        let click = json!({ "panel": { "values": { "add-kron": true } } });
-        assert_eq!(panel_bool(&click, Kind::TerrainKron.button()), Some(true));
-        assert_eq!(panel_bool(&click, Kind::TerrainEvrf.button()), None);
+        let click = json!({ "panel": { "values": { "dem-look": "shading" } } });
+        assert!(configured_run(true, &click), "the panel's button never asks first");
+        assert!(!configured_run(false, &click), "a ribbon click sets no option");
+        let area = json!({ "params": { "area": "Dzialki" } });
+        assert!(configured_run(false, &area), "a dialog named one");
     }
 
     #[test]

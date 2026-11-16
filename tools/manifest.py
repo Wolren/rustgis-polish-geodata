@@ -715,6 +715,10 @@ def interface_strings(manifest, literal):
         for key in ("label", "help", "text"):
             if item.get(key):
                 strings.add(item[key])
+        # A dropdown's labels are interface text; its ids are the values a run reads.
+        for option in item.get("options", []):
+            if isinstance(option, dict) and option.get("label"):
+                strings.add(option["label"])
     return strings - literal
 
 
