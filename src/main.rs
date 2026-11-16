@@ -29,6 +29,7 @@ mod obszar;
 mod panel;
 mod powiat;
 mod prg;
+mod prefs;
 mod save;
 mod services;
 mod sheets;
@@ -93,7 +94,8 @@ fn run(
     host: &mut host::Host,
     lang: Lang,
 ) -> Result<Value, String> {
-    // A box dragged with the panel's pick runs `obszar-ramka` at once, so no area waits here.
+    // The host's store is the source of truth; its answer refreshes the file a tool reads.
+    let _ = crate::prefs::load(host);
     if let Some(overlay) = catalog::overlay(id) {
         return tile::toggle(host, overlay, lang);
     }

@@ -163,7 +163,7 @@ pub fn typed_for_unit(host: &mut Host, params: &Value, lang: Lang) -> Result<Val
     let layer = catalog::wfs_by_label(label).ok_or_else(|| text::unknown_dataset(lang, label))?;
 
     // The checkbox in the panel decides whether the layer is cut; it is on unless turned off.
-    let clip = crate::cache::settings().clip_unit;
+    let clip = crate::prefs::for_tool().clip_unit;
     let area = crate::prg::area(host, &json!({ "nazwa": unit, "poziom": level, "kod": code }), lang)?;
     let boundary = area
         .get("layer")

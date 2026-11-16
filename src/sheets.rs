@@ -84,7 +84,7 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
     let entries = plan(collection);
     let total = ready(&entries, layer, lang)?;
     let (files, megabytes) = estimate(&entries);
-    let mark = crate::cache::settings().ask_mb;
+    let mark = crate::prefs::for_tool().ask_mb;
     let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false);
     if let Some(refusal) = refusal(files, megabytes, mark, confirm, lang) {
         return Err(refusal);

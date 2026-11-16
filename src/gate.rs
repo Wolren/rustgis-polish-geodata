@@ -23,7 +23,7 @@ pub fn ceiling(mark_mb: i64) -> f64 {
 
 /// Refuses a tool run above the mark unless the form's tick confirmed it.
 pub fn check(name: &str, megabytes: f64, confirm: bool, lang: Lang) -> Result<(), String> {
-    let mark = cache::settings().ask_mb;
+    let mark = crate::prefs::for_tool().ask_mb;
     if !over(megabytes, mark, confirm) {
         return Ok(());
     }
@@ -34,7 +34,7 @@ pub fn check(name: &str, megabytes: f64, confirm: bool, lang: Lang) -> Result<()
 ///
 /// Answers true when the size may take the ceiling.
 pub fn second_press(key: &str, name: &str, megabytes: f64, lang: Lang) -> Result<bool, String> {
-    let mark = cache::settings().ask_mb;
+    let mark = crate::prefs::for_tool().ask_mb;
     if megabytes <= mark as f64 {
         cache::forget_confirm();
         return Ok(false);
@@ -61,7 +61,7 @@ pub fn ask_click(key: &str, name: &str, area: &str, megabytes: f64, lang: Lang) 
 
 /// The byte stop a run takes: the mark unconfirmed, the ceiling with the tick.
 pub fn limit(confirm: bool) -> u64 {
-    let mark = cache::settings().ask_mb;
+    let mark = crate::prefs::for_tool().ask_mb;
     let megabytes = if confirm { ceiling(mark) } else { mark as f64 };
     (megabytes * 1e6) as u64
 }

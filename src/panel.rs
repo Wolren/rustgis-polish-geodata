@@ -50,14 +50,14 @@ pub fn preferences(host: &mut Host, request: &Value, lang: Lang) -> Result<Value
         .and_then(|panel| panel.get("values"))
         .cloned()
         .unwrap_or_else(|| json!({}));
-    let mut settings = cache::settings();
+    let mut settings = crate::prefs::load(host);
     if let Some(ask) = values.get(ASK_ID).and_then(Value::as_i64) {
         settings.ask_mb = ask.clamp(ASK_MIN, ASK_MAX);
     }
     if let Some(clip) = values.get(CLIP_ID).and_then(Value::as_bool) {
         settings.clip_unit = clip;
     }
-    cache::remember_settings(&settings);
+    crate::prefs::save(host, &settings)?;
     let note = text::settings_saved(lang, settings.ask_mb);
     host.notify(&note);
     Ok(json!({ "note": note }))
@@ -178,7 +178,7 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
     items.insert("wyczysc-cache".into(), json!({ "enabled": files > 0 }));
 
     // The stored settings go back with the state, so the widgets show what a run will use.
-    let settings = cache::settings();
+    let settings = crate::prefs::for_tool();
     Ok(json!({
         "panel": {
             "items": items,

@@ -27,6 +27,9 @@
   NMPT surface grid in the background, with progress and Cancel, into the cache under the name the
   model's button reads. The button then adds it at once, so a 207 MB surface grid no longer holds
   the window for a minute, and a grid too big for a command's 120 seconds now lands at all.
+- The panel's Confirm above (MB) slider and its clip tick live in RustGIS's own plugin settings
+  (`host.settings`), so an update of the plugin keeps them and an uninstall erases them. Every
+  command mirrors them into the cache, which is where a tool reads them.
 - A download estimated over the confirm mark (300 MB by default) stops before its first byte and names
   the size, the mark and the form's Allow large downloads tick.
 - A command has no form tick, so the elevation model, a WCS coverage and a typed unit download ask
@@ -51,6 +54,11 @@
 
 ### Fixed
 
+- The 5 m elevation model is 5 m. `WIDTH` and `HEIGHT` are pixel counts to this WCS, so sending the
+  box in metres overrode `RESX` and answered a 1 m grid at the coarse cell's name. Measured
+  2026-11-16: `RESX=5` alone gives `ncols 98`, `dx 5.02`; `WIDTH=492&RESX=5` gives `ncols 492`,
+  `dx 0.99`. A 5 m grid is now 25 times smaller, and its size estimate matches what the service
+  sends.
 - A GeoServer view without a primary key pages with a sort on its id attribute, so the county
   download answers where it refused before.
 - A confirmed run stops at the ceiling or the mark, whichever is higher, and the message names that

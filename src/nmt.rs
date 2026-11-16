@@ -177,7 +177,8 @@ fn add_asking(
             lang,
             &name,
             kind.datum(),
-            (width / cell, height / cell),
+            // The service rounds the count up, so 459 m at 5 m is 92 rows and not 91.
+            (width.div_ceil(cell), height.div_ceil(cell)),
             megabytes,
             &source,
             look.name(),
@@ -331,9 +332,12 @@ fn panel_text<'a>(request: &'a Value, widget: &str) -> Option<&'a str> {
 }
 
 /// The cached ASCII grid for one box and cell: a command and the download tool name it alike.
+///
+/// The `v2` mark retires grids a past build fetched with `WIDTH` sent as a pixel count: those hold
+/// 1 m cells under a coarser name.
 fn grid_file(kind: Kind, x0: i64, y0: i64, width: u32, height: u32, cell: u32) -> std::path::PathBuf {
     cache::dem_file(&format!(
-        "{}_{x0}_{y0}_{width}x{height}_{cell}m.asc",
+        "v2_{}_{x0}_{y0}_{width}x{height}_{cell}m.asc",
         kind.coverage()
     ))
 }
@@ -701,7 +705,11 @@ pub fn snap(metres: [f64; 4]) -> (i64, i64, u32, u32) {
 }
 
 
-/// The same address at a coarser cell: RESX and RESY, which this service requires.
+/// The address of one grid at the cell the run asks for: RESX and RESY size the answer.
+///
+/// `WIDTH` and `HEIGHT` are pixel counts to this service, so sending the box in metres overrides the
+/// cell and answers a 1 m grid whatever was asked. Measured 2026-11-16: `RESX=5` alone gives
+/// `ncols 98`, `dx 5.02`; `WIDTH=492&RESX=5` gives `ncols 492`, `dx 0.99`.
 pub fn url_at(kind: Kind, x0: i64, y0: i64, width: u32, height: u32, cell: u32) -> String {
     let format = if kind.tiff() {
         "image/tiff"
@@ -711,7 +719,7 @@ pub fn url_at(kind: Kind, x0: i64, y0: i64, width: u32, height: u32, cell: u32) 
     let x1 = x0 + i64::from(width);
     let y1 = y0 + i64::from(height);
     format!(
-        "{}?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&FORMAT={format}&COVERAGE={}&BBOX={x0},{y0},{x1},{y1}&CRS=EPSG:2180&RESPONSE_CRS=EPSG:2180&WIDTH={width}&HEIGHT={height}&RESX={cell}&RESY={cell}",
+        "{}?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&FORMAT={format}&COVERAGE={}&BBOX={x0},{y0},{x1},{y1}&CRS=EPSG:2180&RESPONSE_CRS=EPSG:2180&RESX={cell}&RESY={cell}",
         kind.endpoint(),
         kind.coverage()
     )
@@ -908,10 +916,19 @@ mod tests {
             address.contains("CRS=EPSG:2180&RESPONSE_CRS=EPSG:2180"),
             "{address}"
         );
-        assert!(address.contains("WIDTH=2317&HEIGHT=2193"), "{address}");
+        assert!(address.contains("RESX=1&RESY=1"), "{address}");
+        // The service reads WIDTH as pixels, so sending it would override the cell with 1 m.
+        assert!(!address.contains("WIDTH="), "{address}");
         let ascii = url_at(Kind::TerrainEvrf, 0, 0, 1000, 1000, 1);
         assert!(ascii.contains("FORMAT=image/x-aaigrid"), "{ascii}");
         assert!(ascii.contains("COVERAGE=DTM_PL-EVRF2007-NH"), "{ascii}");
+    }
+
+    #[test]
+    fn a_five_metre_grid_asks_the_service_for_five_metre_cells() {
+        let coarse = url_at(Kind::SurfaceKron, 348_129, 497_807, 2317, 2193, 5);
+        assert!(coarse.contains("RESX=5&RESY=5"), "{coarse}");
+        assert!(!coarse.contains("WIDTH="), "{coarse}");
     }
 
     #[test]

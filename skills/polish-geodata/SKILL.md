@@ -125,6 +125,8 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
   `gp.run {"tool": "plugin:polish-geodata/pobierz-model", "params": {"model": "surface-nmpt", "obszar": "Area to download", "rozdzielczosc": 5}}`.
 - `rozdzielczosc` is the cell in metres (1 or 5); `look` is `colours`, `classes` or `shading`;
   `terrain` is on by default; `exaggeration` runs 0 to 20. A parameter wins over the panel.
+- The address carries `RESX`/`RESY` only: this WCS reads `WIDTH`/`HEIGHT` as pixel counts, so the box
+  in metres would override the cell and answer a 1 m grid at the coarse name.
 - A model becomes the 3D scene's ground with `map.terrain`, and the message names the height range.
 - `dem-terrain-off` takes the model off the ground again.
 - `dem-style {"layer": "…", "look": "classes"}` restyles a model already on the map.

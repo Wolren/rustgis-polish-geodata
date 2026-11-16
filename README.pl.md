@@ -86,12 +86,13 @@ które wskazują jego obiekty.
 | Limit | Wartość |
 | --- | --- |
 | Próg potwierdzenia | 300 MB domyślnie, w panelu suwak 5 do 500 MB |
-| Twardy sufit | 256 MB, po potwierdzeniu |
+| Twardy sufit | 256 MB albo próg, gdy jest wyższy, po potwierdzeniu |
 
 Pobranie szacowane powyżej progu zatrzymuje się przed pierwszym bajtem. Odpowiedź podaje rozmiar,
 próg i zaznaczenie **Duże pobrania**; ponowne uruchomienie z zaznaczeniem pobiera. Szacunek
 bierze się z liczby obiektów podanej przez usługę i jednej próbnej strony, więc to waga danych
-usługi, a nie zgadywanie z obszaru. Potwierdzone pobranie kończy się na 256 MB, a komunikat podaje,
+usługi, a nie zgadywanie z obszaru. Potwierdzone pobranie kończy się na suficie, czyli na 256 MB
+albo na progu, gdy jest wyższy, a komunikat podaje,
 gdzie się zatrzymało. Nie ma sufitu obiektów: przebieg ograniczają bajty, więc warstwa drobnych
 obiektów bierze ich tyle, ile się zmieści. Działki dla miasta ważą około 9 MB, zmierzone na
 Warszawie: 5 248 działek.

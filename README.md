@@ -138,12 +138,14 @@ at.
 | Limit | Value |
 | --- | --- |
 | Confirm mark | 300 MB by default, the panel slider sets 5 to 500 MB |
-| Hard ceiling | 256 MB, with the confirmation tick |
+| Hard ceiling | 256 MB, or the mark when that is higher, with the confirmation tick |
 
 A run estimated over the mark stops before its first page. The answer names the size, the mark and
 the form's **Allow large downloads** tick, and the rerun with the tick downloads. The estimate
 comes from the service's own count and one sampled page, so the number is the service's weight, not
-a guess from the area. A confirmed run stops at 256 MB, and the notice says where it stopped. There
+a guess from the area. A confirmed run stops at the ceiling, which is 256 MB or the mark when that
+is higher, and the notice says where it stopped. The mark and the clip tick live in RustGIS's own
+plugin settings, so an update of the plugin keeps them and an uninstall erases them. There
 is no feature cap: the bytes bound every run, so a layer of small features takes as many as fit. A
 city's parcels weigh about 9 MB, measured on Warsaw: 5 248 parcels. An area the service counts at
 zero stops before the first page. Only addresses, streets, parcels and buildings keep a small box;

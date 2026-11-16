@@ -118,7 +118,7 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
         messages.push(text::cache_cleared(lang, files, bytes as f64 / 1e6));
     }
     messages.push(text::count_size(lang, layer.name, total, download.bytes));
-    let mark = crate::cache::settings().ask_mb as f64;
+    let mark = crate::prefs::for_tool().ask_mb as f64;
     if download.limit_hit && !confirm {
         messages.push(text::download_too_big(lang, layer.name, megabytes, mark));
     }
@@ -127,7 +127,7 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
             lang,
             layer.name,
             megabytes,
-            crate::gate::ceiling(crate::cache::settings().ask_mb),
+            crate::gate::ceiling(crate::prefs::for_tool().ask_mb),
         ));
     }
     if download.truncated {

@@ -48,7 +48,12 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 - Narzędzie `pobierz-model` pobiera siatkę EVRF2007 albo NMPT w tle, z postępem i Anuluj; przycisk
   modelu bierze ją potem z cache od razu. Polecenie modelu trzyma okno przez całe pobieranie, a host
   przerywa polecenie po 120 s, więc duża siatka idzie przez narzędzie.
-- 203 testy (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
+- Model 5 m jest naprawdę 5 m: ten WCS czyta `WIDTH`/`HEIGHT` jako liczbę pikseli, więc pole podane
+  w metrach nadpisywało `RESX` i wracała siatka 1 m. Adres podaje teraz tylko `RESX`/`RESY`; siatka
+  jest 25 razy mniejsza, a szacunek zgadza się z tym, co wysyła usługa.
+- Ustawienia panelu (próg i przycinanie do jednostki) idą do `host.settings`, więc aktualizacja je
+  trzyma, a odinstalowanie kasuje. Każda komenda kopiuje je do cache, skąd czyta je narzędzie.
+- 205 testów (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
 - CI na Ubuntu, macOS i Windows: testy, manifest, README, pakowanie. Paczka zawiera binarkę Windows
   i Linux (cross-build zig); macOS czeka na SDK.
 
