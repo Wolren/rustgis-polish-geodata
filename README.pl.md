@@ -73,7 +73,8 @@ warstwę już przyciętą do granicy. Miasto, którego PRG nie ma w warstwie mia
 opcjonalnie `typy`, a jedno ograniczone, stronicowane żądanie na typ wraca jako warstwa. Tak wchodzą
 działki, adresy, osnowy i plany miejscowe z tych powiatów, które publikują WFS.
 
-`dzialki-powiat` kładzie własne EGiB powiatu jako wektorowe działki i budynki. ULDK nazywa powiat
+`dzialki-powiat` kładzie własne EGiB powiatu jako wektorowe działki i budynki, stronicując po cztery
+żądania naraz. ULDK nazywa powiat
 pod obszarem, rejestr podaje adres WFS tego powiatu, a strony po 1 000 obiektów (`STARTINDEX`) wracają
 jako jedna warstwa. Pobranie ogranicza budżet bajtów, nie liczba obiektów.
 

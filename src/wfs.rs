@@ -21,7 +21,7 @@ use std::time::Instant;
 
 const PAGE: usize = 500;
 /// Pages requested at once. Four parallel pages beat sequential by 2.57x, measured.
-const PAGES_IN_FLIGHT: usize = 4;
+pub(crate) const PAGES_IN_FLIGHT: usize = 4;
 /// A feature heavier than this switches the run to small pages.
 const HEAVY_BYTES: u64 = 30_000;
 /// The page size once features are heavy.

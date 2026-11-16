@@ -47,6 +47,11 @@
 
 ### Changed
 
+- A county download and a register download page four requests at a time, as the dataset tools
+  already did, and the type list and the schema come from the cache instead of a fresh wait. Measured
+  against a local WFS stub holding 9 000 parcels: 5.39 s and 15 requests before, 1.82 s and 11
+  requests after. A service at GUGiK's measured 1.6 s a request gains more, since the wait is what
+  overlaps.
 - The confirm mark starts at 300 MB, so a 207 MB surface model runs without a press, and the tick's
   label no longer names a size it would outgrow.
 - The three model buttons sit on the ribbon in the Elevation group; the Model menu is gone.

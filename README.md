@@ -9,7 +9,7 @@ downloaded as editable layers.
 | WCS coverages | 8 GUGiK coverages: three orthophoto series and five terrain or surface models, as a raster of the area |
 | Vector download | 106 WFS datasets and 162 sheet indexes, as layers with progress and Cancel |
 | Protected areas | 15 GDOŚ types: national parks, reserves, Natura 2000, landscape parks |
-| County parcels | `dzialki-powiat`: the county's own EGiB, paged into one layer, bounded by bytes |
+| County parcels | `dzialki-powiat`: the county's own EGiB, paged four requests at a time into one layer, bounded by bytes |
 | Any register service | `rejestr-pobierz`: a WFS from the register by id, one bounded request per type |
 | Service register | 3 296 proved addresses, 1 742 WMS from 570 institutions and 1 554 WFS, with an update tool |
 | Area | from the view, a box, a GeoJSON shape, or a gmina, powiat, voivodeship, obręb or city |

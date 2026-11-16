@@ -66,60 +66,22 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
         crate::cache::forget_confirm();
     }
     let limit = crate::gate::limit(confirmed);
-    let mut collection: Vec<Value> = Vec::new();
-    let mut grid_warned = false;
-    let mut bytes = 0u64;
-    let mut stopped = false;
-    for type_name in &types {
-        let sort = sort_key(&service.url, type_name, lang);
-        let mut start = 0usize;
-        let mut lat_first = false;
-        loop {
-            let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first, sort.as_deref())?;
-            bytes += body.len() as u64;
-            let mut rows = gml::parse_features(&body, false, lang)?;
-            let got = rows.len();
-            // A WFS-compliant server wants the box as latitude then longitude; ask again that way.
-            if got == 0 && start == 0 && !lat_first {
-                lat_first = true;
-                continue;
-            }
-            // The first page estimates the whole run: the service's count when it answers one.
-            if start == 0 && got > 0 && !confirmed {
-                let expected = if got < PAGE {
-                    got
-                } else {
-                    count_at(&service.url, type_name, box_lon, lat_first, lang).unwrap_or(got)
-                };
-                let estimate = body.len() as f64 / got as f64 * expected as f64 / 1e6;
-                crate::gate::second_press(&key, &county, estimate, lang)?;
-            }
-            if !gml::normalize_in_area(&mut rows, box_lon) && !grid_warned {
-                grid_warned = true;
-                host.notify(&text::register_grid_answer(lang, &service.name));
-            }
-            collection.extend(rows);
-            if got < PAGE {
-                break;
-            }
-            if bytes > limit {
-                if !confirmed {
-                    // The real size crossed the mark: the next press inside the window runs it.
-                    crate::gate::second_press(&key, &county, bytes as f64 / 1e6, lang)?;
-                }
-                stopped = true;
-                break;
-            }
-            start += got;
-            host::progress_line(&text::egib_progress(lang, collection.len()));
-        }
-        if stopped {
-            break;
-        }
-    }
-    if collection.is_empty() {
-        return Err(text::egib_empty(lang, &county));
-    }
+    let download = collect(
+        host,
+        &service.url,
+        &county,
+        &service.name,
+        &types,
+        box_lon,
+        &key,
+        confirmed,
+        limit,
+        text::egib_empty(lang, &county),
+        lang,
+    )?;
+    let collection = download.features;
+    let bytes = download.bytes;
+    let stopped = download.stopped;
 
     let name = text::egib_layer(lang, &county);
     let geojson = json!({ "type": "FeatureCollection", "features": collection });
@@ -369,7 +331,7 @@ pub fn from_register(host: &mut Host, params: &Value, lang: Lang) -> Result<Valu
     let mut types: Vec<String> = match stored {
         Some(type_name) => vec![type_name],
         None => {
-            let body = http::fetch(
+            let body = http::get(
                 &format!("{}?SERVICE=WFS&REQUEST=GetCapabilities", service.url),
                 90,
                 lang,
@@ -396,60 +358,22 @@ pub fn from_register(host: &mut Host, params: &Value, lang: Lang) -> Result<Valu
         crate::cache::forget_confirm();
     }
     let limit = crate::gate::limit(confirmed);
-    let mut collection: Vec<Value> = Vec::new();
-    let mut grid_warned = false;
-    let mut bytes = 0u64;
-    let mut stopped = false;
-    for type_name in &types {
-        let sort = sort_key(&service.url, type_name, lang);
-        let mut start = 0usize;
-        let mut lat_first = false;
-        loop {
-            let body = fetch_page(&service.url, type_name, box_lon, PAGE, start, lang, lat_first, sort.as_deref())?;
-            bytes += body.len() as u64;
-            let mut rows = gml::parse_features(&body, false, lang)?;
-            let got = rows.len();
-            // A WFS-compliant server wants the box as latitude then longitude; ask again that way.
-            if got == 0 && start == 0 && !lat_first {
-                lat_first = true;
-                continue;
-            }
-            // The first page estimates the whole run: the service's count when it answers one.
-            if start == 0 && got > 0 && !confirmed {
-                let expected = if got < PAGE {
-                    got
-                } else {
-                    count_at(&service.url, type_name, box_lon, lat_first, lang).unwrap_or(got)
-                };
-                let estimate = body.len() as f64 / got as f64 * expected as f64 / 1e6;
-                crate::gate::second_press(&key, &service.name, estimate, lang)?;
-            }
-            if !gml::normalize_in_area(&mut rows, box_lon) && !grid_warned {
-                grid_warned = true;
-                host.notify(&text::register_grid_answer(lang, &service.name));
-            }
-            collection.extend(rows);
-            if got < PAGE {
-                break;
-            }
-            if bytes > limit {
-                if !confirmed {
-                    // The real size crossed the mark: the next press inside the window runs it.
-                    crate::gate::second_press(&key, &service.name, bytes as f64 / 1e6, lang)?;
-                }
-                stopped = true;
-                break;
-            }
-            start += got;
-            host::progress_line(&text::egib_progress(lang, collection.len()));
-        }
-        if stopped {
-            break;
-        }
-    }
-    if collection.is_empty() {
-        return Err(text::register_no_features(lang, &service.name));
-    }
+    let download = collect(
+        host,
+        &service.url,
+        &service.name,
+        &service.name,
+        &types,
+        box_lon,
+        &key,
+        confirmed,
+        limit,
+        text::register_no_features(lang, &service.name),
+        lang,
+    )?;
+    let collection = download.features;
+    let bytes = download.bytes;
+    let stopped = download.stopped;
     let name = text::register_layer(lang, &service.name);
     let geojson = json!({ "type": "FeatureCollection", "features": collection });
     host.add_layer(&name, geojson)?;
@@ -555,7 +479,8 @@ fn wanted_types(url: &str, params: &Value, lang: Lang) -> Result<Vec<String>, St
                 .collect::<Vec<_>>()
         })
         .unwrap_or_else(|| vec!["dzialki".to_string(), "budynki".to_string()]);
-    let body = http::fetch(
+    // The type list changes when a service republishes, so the cache answers it for its 7 days.
+    let body = http::get(
         &format!("{url}?SERVICE=WFS&REQUEST=GetCapabilities"),
         90,
         lang,
@@ -634,14 +559,164 @@ fn exception_body(body: &str) -> bool {
     body.contains("ServiceException") || body.contains("ExceptionReport")
 }
 
+/// The features every page of a run brought, and how the run ended.
+struct Download {
+    features: Vec<Value>,
+    bytes: u64,
+    stopped: bool,
+    /// A page came in the grid order, which the reader had to swap: said once.
+    grid: bool,
+}
+
+/// Downloads every page of `types` from one service, four requests in flight.
+///
+/// A service answers in about 1.6 s a request whatever the page holds (see `wfs::fetch_cell`), so
+/// overlapping four pages makes a county cost a quarter of the wait.
+fn collect(
+    host: &mut Host,
+    url: &str,
+    label: &str,
+    grid_label: &str,
+    types: &[String],
+    box_lon: [f64; 4],
+    key: &str,
+    confirmed: bool,
+    limit: u64,
+    empty: String,
+    lang: Lang,
+) -> Result<Download, String> {
+    let mut download = Download { features: Vec::new(), bytes: 0, stopped: false, grid: false };
+    for type_name in types {
+        let sort = sort_key(url, type_name, lang);
+        let mut lat_first = false;
+        // The first page goes alone: it settles the box order and estimates the whole run.
+        let mut body = fetch_page(url, type_name, box_lon, PAGE, 0, lang, lat_first, sort.as_deref())?;
+        let mut rows = gml::parse_features(&body, false, lang)?;
+        if rows.is_empty() {
+            // A WFS-compliant server wants the box as latitude then longitude: ask again that way.
+            lat_first = true;
+            body = fetch_page(url, type_name, box_lon, PAGE, 0, lang, lat_first, sort.as_deref())?;
+            rows = gml::parse_features(&body, false, lang)?;
+        }
+        download.bytes += body.len() as u64;
+        // A known count bounds the batch; without one a short page ends the run.
+        let expected = if rows.len() < PAGE {
+            Some(rows.len())
+        } else if confirmed {
+            None
+        } else {
+            let count = count_at(url, type_name, box_lon, lat_first, lang);
+            let estimate = body.len() as f64 / rows.len() as f64
+                * count.unwrap_or(rows.len()) as f64
+                / 1e6;
+            crate::gate::second_press(key, label, estimate, lang)?;
+            count
+        };
+        let mut start = rows.len();
+        absorb(&mut download, host, &mut rows, box_lon, grid_label, lang);
+        let mut done = start < PAGE;
+        while !done && !download.stopped {
+            let starts: Vec<usize> = (0..crate::wfs::PAGES_IN_FLIGHT)
+                .map(|page| start + page * PAGE)
+                .take_while(|offset| expected.map_or(true, |total| *offset < total))
+                .collect();
+            if starts.is_empty() {
+                break;
+            }
+            let pages = fetch_pages(url, type_name, box_lon, PAGE, &starts, lang, lat_first, sort.as_deref());
+            for (offset, page_bytes, page) in pages {
+                download.bytes += page_bytes;
+                let mut rows = page?;
+                let got = rows.len();
+                absorb(&mut download, host, &mut rows, box_lon, grid_label, lang);
+                start = offset + got;
+                if got < PAGE {
+                    done = true;
+                    break;
+                }
+                if download.bytes > limit {
+                    if !confirmed {
+                        // The real size crossed the mark: the next press inside the window runs it.
+                        crate::gate::second_press(key, label, download.bytes as f64 / 1e6, lang)?;
+                    }
+                    download.stopped = true;
+                    break;
+                }
+            }
+            if !done && !download.stopped {
+                host::progress_line(&text::egib_progress(lang, download.features.len()));
+            }
+        }
+        if download.stopped {
+            break;
+        }
+    }
+    if download.features.is_empty() {
+        return Err(empty);
+    }
+    Ok(download)
+}
+
+/// Swaps a grid-ordered page into lon and lat, says so once, then keeps the features.
+fn absorb(
+    download: &mut Download,
+    host: &mut Host,
+    rows: &mut Vec<Value>,
+    box_lon: [f64; 4],
+    label: &str,
+    lang: Lang,
+) {
+    if !gml::normalize_in_area(rows, box_lon) && !download.grid {
+        download.grid = true;
+        host.notify(&text::register_grid_answer(lang, label));
+    }
+    download.features.append(rows);
+}
+
+/// Fetches `starts` at once, answered in offset order so a short page ends the run in place.
+fn fetch_pages(
+    url: &str,
+    type_name: &str,
+    box_lon: [f64; 4],
+    page: usize,
+    starts: &[usize],
+    lang: Lang,
+    lat_first: bool,
+    sort: Option<&str>,
+) -> Vec<(usize, u64, Result<Vec<Value>, String>)> {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        for &offset in starts {
+            let sender = sender.clone();
+            scope.spawn(move || {
+                let answered = fetch_page(url, type_name, box_lon, page, offset, lang, lat_first, sort)
+                    .and_then(|body| {
+                        let size = body.len() as u64;
+                        gml::parse_features(&body, false, lang).map(|rows| (size, rows))
+                    });
+                let _ = sender.send(match answered {
+                    Ok((size, rows)) => (offset, size, Ok(rows)),
+                    Err(error) => (offset, 0, Err(error)),
+                });
+            });
+        }
+        drop(sender);
+        let mut pages: Vec<_> = receiver.into_iter().collect();
+        pages.sort_by_key(|(offset, _, _)| *offset);
+        pages
+    })
+}
+
 /// A stable attribute to sort pages by, since a view without a primary key refuses to page.
+///
+/// A schema changes when a service republishes, so the cache answers it rather than a page wait.
 fn sort_key(url: &str, type_name: &str, lang: Lang) -> Option<String> {
     for (version, key) in [("2.0.0", "TYPENAMES"), ("1.1.0", "TYPENAME")] {
         let address = format!(
             "{url}?SERVICE=WFS&VERSION={version}&REQUEST=DescribeFeatureType&{key}={}",
             encode(type_name)
         );
-        let Ok(body) = http::fetch(&address, 60, lang) else {
+        let Ok(body) = http::get(&address, 60, lang) else {
             continue;
         };
         let names = attribute_names(&body);
