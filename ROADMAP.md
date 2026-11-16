@@ -89,6 +89,11 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 ### Host (RustGIS)
 
 - R1 utrata projektu, R3 nazwy warstw, R6 wyprane style, R12 nagłówki dla usług z poświadczeniami.
+- Logowanie usług: `plugins.rs` odrzuca `connection` wskazujące połączenie usługowe
+  ("plugins can't use a saved web-service connection's login"), więc klucz do WMS/WFS zostaje po
+  stronie aplikacji (New Connection + connection.login + Add Service). Połączenia baz i S3 przechodzą,
+  bo warunek sprawdza `is_service`. Propozycja upstream: zgoda użytkownika przy pierwszym użyciu
+  zapisanego połączenia przez wtyczkę.
 - Brak pola `shortcut` w `CommandDecl` manifestu wtyczki, więc wtyczka nie zadeklaruje skrótu
   klawiszowego dla swoich poleceń; do zgłoszenia upstream.
 - #2285 ASCII grid z adresu WCS: `crs` dla siatki i rozpoznanie nagłówka ESRI w sniffie, żeby pokrycie

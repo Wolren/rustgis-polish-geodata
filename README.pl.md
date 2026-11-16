@@ -88,6 +88,12 @@ Serwer, którego nie ma w katalogach, wchodzi przez **Dodaj usługę z adresu** 
 WMS: wybierz `wms` dla nakładki albo `wfs` dla obiektów, podaj adres usługi, warstwę albo typ i nazwę.
 WFS bierze obiekty widoczne na ekranie, więc typ wielkości powiatu nie ściągnie się przypadkiem.
 
+Usługa za kluczem albo hasłem nie idzie tym poleceniem i nie może: RustGIS odmawia wtyczce
+zapisanego logowania usługi, komunikatem `plugins can't use a saved web-service connection's login`.
+Zrób połączenie w **Home › Add › Data Sources › New Connection** (`basic`, klucz API w nagłówku albo
+w parametrze zapytania), zaloguj się raz przez `connection.login` i dodaj warstwę przez Add Service;
+warstwa czyta wtedy przez ten login. Własne pobrania wtyczki sięgają tylko publicznych adresów.
+
 | Limit | Wartość |
 | --- | --- |
 | Próg potwierdzenia | 300 MB domyślnie, w panelu suwak 5 do 500 MB |

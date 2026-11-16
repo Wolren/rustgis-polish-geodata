@@ -140,6 +140,12 @@ Register menu: pick `wms` for an overlay or `wfs` for features, give the service
 type, and a name. A WFS takes the features on screen, so a whole county-sized type never downloads by
 accident.
 
+A service behind a key or a password does not go through that command, and cannot: RustGIS refuses a
+plugin a saved web-service login, with `plugins can't use a saved web-service connection's login`.
+Make the connection in **Home › Add › Data Sources › New Connection** (`basic`, an API key header or
+an API key query parameter), log in once with `connection.login`, and add the layer from Add Service;
+the layer then reads through that login. The plugin's own downloads reach only public addresses.
+
 | Limit | Value |
 | --- | --- |
 | Confirm mark | 300 MB by default, the panel slider sets 5 to 500 MB |
