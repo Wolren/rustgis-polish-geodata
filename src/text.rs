@@ -1441,6 +1441,54 @@ pub fn nmt_layer_name(surface: bool, datum: &str, cell: u32) -> String {
     format!("{product} {cell} m {datum}")
 }
 
+/// The download tool was asked for a model it does not fetch: only the two ASCII systems.
+pub fn model_unknown(lang: Lang, asked: &str) -> String {
+    pick!(
+        lang,
+        format!("no model '{asked}': name terrain-evr2007 or surface-nmpt"),
+        format!("nie ma modelu „{asked}”: podaj terrain-evr2007 albo surface-nmpt")
+    )
+}
+
+/// What the tool is fetching, and how much, before the first byte.
+pub fn model_progress(lang: Lang, name: &str, megabytes: f64) -> String {
+    let size = grid_size(lang, megabytes);
+    pick!(
+        lang,
+        format!("Downloading {name}: about {size}."),
+        format!("Pobieram {name}: około {size}.")
+    )
+}
+
+/// The grid is in the cache, so the model's button adds it without another download.
+pub fn model_ready(lang: Lang, name: &str, megabytes: f64) -> String {
+    let size = grid_size(lang, megabytes);
+    pick!(
+        lang,
+        format!("{name}: {size} downloaded to the cache. Its button adds it at once, with no download."),
+        format!("{name}: {size} pobrane do cache. Przycisk modelu doda go od razu, bez pobierania.")
+    )
+}
+
+/// The grid was already in the cache, so nothing moved.
+pub fn model_cached(lang: Lang, name: &str, megabytes: f64) -> String {
+    let size = grid_size(lang, megabytes);
+    pick!(
+        lang,
+        format!("{name}: already in the cache ({size}). Its button adds it at once."),
+        format!("{name}: już w cache ({size}). Przycisk modelu doda go od razu.")
+    )
+}
+
+/// A grid's size with a decimal below 10 MB, where a whole number would read as nothing.
+fn grid_size(lang: Lang, megabytes: f64) -> String {
+    if megabytes < 10.0 {
+        format!("{} MB", num(lang, megabytes, 1))
+    } else {
+        size(lang, megabytes)
+    }
+}
+
 pub fn nmt_added(
     lang: Lang,
     name: &str,

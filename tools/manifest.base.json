@@ -1118,6 +1118,47 @@
       ]
     },
     {
+      "id": "pobierz-model",
+      "name": "Download a grid model",
+      "summary": "Fetches a terrain or surface grid into the cache in the background, with progress and Cancel, so the model's button adds it at once without holding the window.",
+      "toolbox": "Polish Geodata",
+      "params": [
+        {
+          "name": "model",
+          "label": "Model",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "surface-nmpt",
+            "terrain-evr2007"
+          ],
+          "default": "surface-nmpt",
+          "help": "The two models GUGiK publishes only as ASCII grids."
+        },
+        {
+          "name": "obszar",
+          "label": "Area (layer)",
+          "kind": "polygonLayer",
+          "required": true,
+          "help": "The layer whose extent the grid covers. Pass the layer the model's button will read."
+        },
+        {
+          "name": "rozdzielczosc",
+          "label": "Cell size (m)",
+          "kind": "number",
+          "default": 1,
+          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
+        },
+        {
+          "name": "confirm",
+          "label": "Allow large downloads",
+          "kind": "bool",
+          "default": false,
+          "help": "Take a run above the panel's mark in one click, without a second press."
+        }
+      ]
+    },
+    {
       "id": "pobierz-arkusze",
       "name": "Download sheets",
       "summary": "Downloads the files the selected index features name in url_do_pobrania into a folder, with a CSV report.",
@@ -1337,7 +1378,8 @@
           "dem",
           "dem-evr",
           "dem-nmpt",
-          "dem-style"
+          "dem-style",
+          "tool:pobierz-model"
         ]
       },
       {
@@ -1568,7 +1610,11 @@
       "Every map the plugin can show and every dataset it can download: pick a row to add it.": "Wszystkie mapy, które wtyczka pokazuje, i wszystkie zbiory, które pobiera: wskaż wiersz, aby go dodać.",
       "Area": "Obszar",
       "Area (layer)": "Obszar (warstwa)",
-      "Area to download": "Obszar pobierania",
+      "Download a grid model": "Pobierz model siatkowy",
+      "Fetches a terrain or surface grid into the cache in the background, with progress and Cancel, so the model's button adds it at once without holding the window.": "Pobiera siatkę terenu albo pokrycia do cache w tle, z postępem i Anuluj, więc przycisk modelu doda ją od razu, bez trzymania okna.",
+      "Model": "Model",
+      "The layer whose extent the grid covers. Pass the layer the model's button will read.": "Warstwa, której zasięg obejmuje siatka. Wskaż warstwę, którą odczyta przycisk modelu.",
+      "The two models GUGiK publishes only as ASCII grids.": "Dwa modele, które GUGiK publikuje tylko jako siatki ASCII.",      "Area to download": "Obszar pobierania",
       "BDOT10k\n(overlay)": "BDOT10k\n(nakładka)",
       "Basemaps": "Podkłady",
       "Boundaries and units": "Granice i jednostki",

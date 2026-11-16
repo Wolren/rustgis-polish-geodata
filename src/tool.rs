@@ -22,6 +22,7 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
     // The sheet downloader and the register update name no dataset, so they run before `dane`.
     match request.get("id").and_then(Value::as_str) {
         Some("pobierz-arkusze") => return sheets::run(request, lang),
+        Some("pobierz-model") => return crate::nmt::download(request, lang),
         Some("granice") => return crate::granice::tool(request, lang),
         Some("geokoduj-csv") => return crate::uug::geocode_csv(request, lang),
         Some("dzialki-csv") => return crate::uldk::parcels_csv(request, lang),

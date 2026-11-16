@@ -9,7 +9,7 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 
 ### Zakładka i zasada
 
-- 255 poleceń i 15 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
+- 255 poleceń i 16 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
   usługi i zbiory dla agenta. Wtyczka wymaga RustGIS 0.7.0, bo używa wskazania miejsca na mapie,
   listy rozwijanej w panelu i okien parametrów poleceń.
 - Jedna zasada trzyma wstęgę: polecenie pokazuje coś od razu, narzędzie pobiera w tle z postępem.
@@ -45,6 +45,9 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
   otwierają się dla `dem`, pokryć WCS, danych powiatowych, `geokoduj`, `dzialka-id` i `zrodla`.
   Trzy przyciski modelu w panelu mają własne polecenia `dem-panel*`, bo 0.7.0 otwiera okno także
   z przycisku panelu. Wygląd modelu to lista rozwijana.
+- Narzędzie `pobierz-model` pobiera siatkę EVRF2007 albo NMPT w tle, z postępem i Anuluj; przycisk
+  modelu bierze ją potem z cache od razu. Polecenie modelu trzyma okno przez całe pobieranie, a host
+  przerywa polecenie po 120 s, więc duża siatka idzie przez narzędzie.
 - 203 testy (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
 - CI na Ubuntu, macOS i Windows: testy, manifest, README, pakowanie. Paczka zawiera binarkę Windows
   i Linux (cross-build zig); macOS czeka na SDK.

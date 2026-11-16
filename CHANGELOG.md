@@ -23,6 +23,10 @@
 
 ### Added
 
+- The Elevation group carries a **Download a grid model** tool: it fetches an EVRF2007 terrain or an
+  NMPT surface grid in the background, with progress and Cancel, into the cache under the name the
+  model's button reads. The button then adds it at once, so a 207 MB surface grid no longer holds
+  the window for a minute, and a grid too big for a command's 120 seconds now lands at all.
 - A download estimated over the confirm mark (300 MB by default) stops before its first byte and names
   the size, the mark and the form's Allow large downloads tick.
 - A command has no form tick, so the elevation model, a WCS coverage and a typed unit download ask

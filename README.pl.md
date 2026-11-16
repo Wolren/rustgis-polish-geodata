@@ -120,6 +120,11 @@ Duża siatka wysokości czeka na drugie naciśnięcie. Pierwsze waży przebieg w
 pobiera. Drugie, w ciągu 120 s, pobiera. Mała siatka idzie od razu, a pobrana wcześniej liczy się z
 pliku w cache.
 
+Duża siatka trwa minuty, a polecenie trzyma okno do odpowiedzi. **Pobierz model siatkowy** w grupie
+Wysokości pobiera siatkę w tle, z postępem i Anuluj, i zapisuje ją w cache pod nazwą, której szuka
+przycisk modelu; przycisk doda ją wtedy od razu. Dotyczy to tylko terenu EVRF2007 i pokrycia NMPT:
+teren KRON86 przychodzi jako GeoTIFF przez własne pobieranie aplikacji, więc nie trzyma okna.
+
 ## Pokrycia (WCS)
 
 Osiem pokryć GUGiK wraca jako raster obszaru: trzy serie ortofoto i pięć modeli terenu lub pokrycia.
@@ -235,7 +240,7 @@ narzędzia pobierania, dopóki wtyczka jest włączona.
 | `packaging/` | pakowacz w Rust, który robi `.rgplugin` |
 | `plugin.json` | generowany z `data/` i `tools/manifest.base.json` |
 
-`plugin.json` niesie 253 poleceń, 15 narzędzi i 248 polskich tłumaczeń. Jest generowany, więc
+`plugin.json` niesie 255 poleceń, 16 narzędzi i 307 polskich tłumaczeń. Jest generowany, więc
 zmieniaj `tools/manifest.base.json`.
 
 ```powershell

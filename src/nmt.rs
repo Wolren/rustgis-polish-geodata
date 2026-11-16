@@ -139,10 +139,7 @@ fn add_asking(
             resolved_name(host, &wanted)
         }
     } else {
-        let file = cache::dem_file(&format!(
-            "{}_{x0}_{y0}_{width}x{height}_{cell}m.asc",
-            kind.coverage()
-        ));
+        let file = grid_file(kind, x0, y0, width, height, cell);
         if file.exists() {
             // The grid is already on disk: the click costs no download, so no ask either.
             megabytes = file.metadata().map(|meta| meta.len()).unwrap_or(0) as f64 / 1e6;
@@ -331,6 +328,79 @@ fn panel_text<'a>(request: &'a Value, widget: &str) -> Option<&'a str> {
         .and_then(|panel| panel.get("values"))
         .and_then(|values| values.get(widget))
         .and_then(Value::as_str)
+}
+
+/// The cached ASCII grid for one box and cell: a command and the download tool name it alike.
+fn grid_file(kind: Kind, x0: i64, y0: i64, width: u32, height: u32, cell: u32) -> std::path::PathBuf {
+    cache::dem_file(&format!(
+        "{}_{x0}_{y0}_{width}x{height}_{cell}m.asc",
+        kind.coverage()
+    ))
+}
+
+/// Fetches one ASCII grid into the cache for the tool, which runs in the background with Cancel.
+///
+/// The command that adds a model takes the grid from this cache, so a run of several minutes
+/// never holds the window and never meets the 120 seconds a command may take.
+pub fn download(request: &Value, lang: Lang) -> Result<Value, String> {
+    let params = request.get("params").cloned().unwrap_or(Value::Null);
+    let kind = match params.get("model").and_then(Value::as_str).unwrap_or_default() {
+        "terrain-evr2007" => Kind::TerrainEvrf,
+        "surface-nmpt" => Kind::SurfaceKron,
+        other => return Err(text::model_unknown(lang, other)),
+    };
+    let named = params
+        .get("obszar")
+        .or_else(|| params.get("area"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| text::pick_area(lang))?;
+    let collection = request
+        .get("layers")
+        .and_then(|layers| layers.get(named))
+        .ok_or_else(|| text::area_not_passed(lang, named))?;
+    let features: Vec<Value> = collection
+        .get("features")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let boxes = envelopes(&features).ok_or_else(|| text::area_no_geometry(lang, named))?;
+    let cell = cell_of(request);
+    let (x0, y0, width, height) = snap(boxes.metres);
+    let wanted = text::nmt_layer_name(kind.surface(), kind.datum(), cell);
+    let file = grid_file(kind, x0, y0, width, height, cell);
+    let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false);
+    // A grid already on disk costs nothing, so it asks for no tick and fetches nothing.
+    let cached = file.exists();
+    let megabytes = if cached {
+        file.metadata().map(|meta| meta.len()).unwrap_or(0) as f64 / 1e6
+    } else {
+        let cells = f64::from(width) * f64::from(height) / f64::from(cell * cell);
+        cells * kind.bytes_per_cell() / 1e6
+    };
+    if !cached {
+        crate::gate::check(&wanted, megabytes, confirm, lang)?;
+        crate::host::progress_line(&text::model_progress(lang, &wanted, megabytes));
+        http::download(&url_at(kind, x0, y0, width, height, cell), &file, 110, lang)?;
+        // The ASCII grid carries no CRS, so the sidecar places it for the command that adds it.
+        let prj = file.with_extension("prj");
+        std::fs::write(&prj, gk92::WKT)
+            .map_err(|e| text::file_failed(lang, &path_text(&prj), &e.to_string()))?;
+    }
+    let note = if cached {
+        text::model_cached(lang, &wanted, megabytes)
+    } else {
+        text::model_ready(lang, &wanted, megabytes)
+    };
+    Ok(json!({
+        "layers": [],
+        "messages": [note],
+        "model": kind.coverage(),
+        "cell": cell,
+        "megabytes": megabytes.round(),
+        "cached": cached,
+    }))
 }
 
 /// A whole number a panel widget holds, when the host sends the panel with the request.

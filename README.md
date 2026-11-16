@@ -16,7 +16,7 @@ downloaded as editable layers.
 | Clip | any layer to a boundary, in the panel or in the same run with `przytnij` |
 | Elevation | three 1 m models, three looks, 3D terrain with a vertical scale |
 | Lookups | parcel by identifier or point, address and reverse address, height, obręb lists, CSV runs |
-| Agent ready | 253 commands, 15 tools, every command declaring its arguments, a skill for the assistant |
+| Agent ready | 255 commands, 16 tools, every command declaring its arguments, a skill for the assistant |
 
 ![The Polish Geodata tab](assets/ribbon-pl.png)
 
@@ -235,6 +235,12 @@ A click that names no option counts cells, MB and seconds and downloads nothing;
 within 120 s, downloads. A dialog's Run and a panel button name the settings, so only a grid above
 the mark asks there. A grid already in the cache needs no press at all.
 
+A big grid takes minutes, and a command holds the window until it answers. **Download a grid model**
+in the Elevation group fetches the grid in the background, with progress and Cancel, and writes it
+into the cache under the name the model's button looks for; the button then adds it at once. Only
+the EVRF2007 terrain and the NMPT surface need this: the KRON86 terrain arrives as a GeoTIFF through
+the app's own download, so it never holds the window.
+
 ## Coverages (WCS)
 
 Eight GUGiK coverages arrive as a raster of the area: three orthophoto series and five terrain or
@@ -355,7 +361,7 @@ commands, the limits and the download tools while the plugin is on.
 | `packaging/` | the packager in Rust, which writes `.rgplugin` |
 | `plugin.json` | generated from `data/` and `tools/manifest.base.json` |
 
-`plugin.json` carries 253 commands, 15 tools and 248 Polish translations. It is generated, so change
+`plugin.json` carries 255 commands, 16 tools and 307 Polish translations. It is generated, so change
 `tools/manifest.base.json`.
 
 ```powershell
