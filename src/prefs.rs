@@ -28,6 +28,10 @@ pub fn save(host: &mut Host, settings: &Settings) -> Result<(), String> {
     let values = json!({
         "ask_mb": settings.ask_mb,
         "clip_unit": settings.clip_unit,
+        "dem_cell": settings.dem_cell,
+        "dem_look": settings.dem_look,
+        "dem_terrain": settings.dem_terrain,
+        "dem_exaggeration": settings.dem_exaggeration,
     });
     host.call("host.setSettings", json!({ "values": values }))?;
     cache::remember_settings(settings);

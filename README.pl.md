@@ -93,7 +93,9 @@ próg i zaznaczenie **Duże pobrania**; ponowne uruchomienie z zaznaczeniem pobi
 bierze się z liczby obiektów podanej przez usługę i jednej próbnej strony, więc to waga danych
 usługi, a nie zgadywanie z obszaru. Potwierdzone pobranie kończy się na suficie, czyli na 256 MB
 albo na progu, gdy jest wyższy, a komunikat podaje,
-gdzie się zatrzymało. Nie ma sufitu obiektów: przebieg ograniczają bajty, więc warstwa drobnych
+gdzie się zatrzymało. Próg, przycinanie do jednostki i ustawienia modelu siedzą w własnych
+ustawieniach wtyczki w RustGIS, więc aktualizacja je trzyma, a odinstalowanie kasuje.
+Nie ma sufitu obiektów: przebieg ograniczają bajty, więc warstwa drobnych
 obiektów bierze ich tyle, ile się zmieści. Działki dla miasta ważą około 9 MB, zmierzone na
 Warszawie: 5 248 działek.
 
@@ -104,10 +106,11 @@ najpierw podają rozmiar; pobranie typu waży obiekty usługi przed pierwszym ba
 Filtr WFS zwraca całe obiekty, które dotykają obszaru. **Przytnij do warstwy** tnie je wbudowanym
 Clipem i zastępuje warstwę wynikiem.
 
-Panel niesie domyślne ustawienia modelu: **Model wysokości 5 m**, **Wygląd modelu** (lista: kolory,
-klasy, cieniowanie), **Teren 3D** i **Skalę terenu** (0 do 20). Trzy przyciski modelu biorą te
-wartości, a parametr zmienia jedną z nich na jeden przebieg: `{"rozdzielczosc": 5, "look": "shading",
-"terrain": false, "exaggeration": 2}`. Trzy przyciski pod suwakami, **Dodaj teren KRON86**,
+Panel niesie domyślne ustawienia modelu: **Komórka (m)** (1, 5, 10 albo 25), **Wygląd modelu** (lista:
+kolory, klasy, cieniowanie), **Teren 3D** i **Skalę terenu** (0 do 20). Trzy przyciski modelu biorą te
+wartości, a parametr zmienia jedną z nich na jeden przebieg: `{"rozdzielczosc": 10, "look": "shading",
+"terrain": false, "exaggeration": 2}`. Działa dowolna liczba metrów do 50, bo usługa przelicza siatkę
+na komórkę podaną w adresie. Trzy przyciski pod suwakami, **Dodaj teren KRON86**,
 **Dodaj teren EVRF2007** i **Dodaj powierzchnię NMPT**, uruchamiają `dem-panel`, `dem-panel-evr`
 i `dem-panel-nmpt`: te polecenia nie mają formularza, więc jedno kliknięcie dodaje model z wartościami
 panelu. **Teren 3D wyłącz** zdejmuje model z podłoża sceny.

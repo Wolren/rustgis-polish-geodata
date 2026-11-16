@@ -60,33 +60,70 @@ pub fn register_file() -> PathBuf {
     root().join("eziudp.json")
 }
 
-/// The panel's download settings, kept beside the cache so they outlast a session.
+/// The panel's choices, kept in RustGIS's own plugin settings and mirrored beside the cache.
 pub struct Settings {
     /// The size a run is confirmed above, in megabytes.
     pub ask_mb: i64,
     /// Whether a typed download is cut to the unit's boundary, on unless the user turns it off.
     pub clip_unit: bool,
+    /// The cell the next elevation model asks for, in metres.
+    pub dem_cell: u32,
+    /// The next model's look: `colours`, `classes` or `shading`.
+    pub dem_look: String,
+    /// Whether the next model becomes the scene's 3D terrain.
+    pub dem_terrain: bool,
+    /// The vertical scale the next model gets.
+    pub dem_exaggeration: f64,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { ask_mb: 300, clip_unit: true }
+        Settings {
+            ask_mb: 300,
+            clip_unit: true,
+            dem_cell: 1,
+            dem_look: "colours".to_string(),
+            dem_terrain: true,
+            dem_exaggeration: 1.0,
+        }
     }
 }
 
 impl Settings {
     /// The settings a stored file holds, the defaults for anything it lacks or garbles.
     pub fn of(value: &serde_json::Value) -> Settings {
+        let defaults = Settings::default();
         Settings {
             ask_mb: value
                 .get("ask_mb")
                 .and_then(serde_json::Value::as_i64)
                 .filter(|mb| (5..=500).contains(mb))
-                .unwrap_or(300),
+                .unwrap_or(defaults.ask_mb),
             clip_unit: value
                 .get("clip_unit")
                 .and_then(serde_json::Value::as_bool)
-                .unwrap_or(true),
+                .unwrap_or(defaults.clip_unit),
+            dem_cell: value
+                .get("dem_cell")
+                .and_then(serde_json::Value::as_u64)
+                .filter(|cell| (1..=50).contains(cell))
+                .map(|cell| cell as u32)
+                .unwrap_or(defaults.dem_cell),
+            dem_look: value
+                .get("dem_look")
+                .and_then(serde_json::Value::as_str)
+                .filter(|look| ["colours", "classes", "shading"].contains(look))
+                .unwrap_or(&defaults.dem_look)
+                .to_string(),
+            dem_terrain: value
+                .get("dem_terrain")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(defaults.dem_terrain),
+            dem_exaggeration: value
+                .get("dem_exaggeration")
+                .and_then(serde_json::Value::as_f64)
+                .filter(|scale| (0.0..=20.0).contains(scale))
+                .unwrap_or(defaults.dem_exaggeration),
         }
     }
 }
@@ -116,11 +153,15 @@ pub fn remember_settings(settings: &Settings) {
         value = serde_json::json!({});
     }
     if let Some(map) = value.as_object_mut() {
-        // The two numbers this file used before the ask mark: read once, then gone.
+        // Two keys an older build read: there is nothing to read them again.
         map.remove("limit_mb");
         map.remove("confirm_large");
         map.insert("ask_mb".to_string(), serde_json::json!(settings.ask_mb));
         map.insert("clip_unit".to_string(), serde_json::json!(settings.clip_unit));
+        map.insert("dem_cell".to_string(), serde_json::json!(settings.dem_cell));
+        map.insert("dem_look".to_string(), serde_json::json!(settings.dem_look));
+        map.insert("dem_terrain".to_string(), serde_json::json!(settings.dem_terrain));
+        map.insert("dem_exaggeration".to_string(), serde_json::json!(settings.dem_exaggeration));
     }
     let _ = fs::write(settings_file(), format!("{value}\n"));
 }

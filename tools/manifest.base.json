@@ -420,7 +420,7 @@
           "label": "Cell size (m)",
           "kind": "number",
           "default": 1,
-          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
+          "help": "Any whole number of metres: 5 costs twenty-five times less than 1, and 50 suits a whole country."
         },
         {
           "name": "look",
@@ -468,7 +468,7 @@
           "label": "Cell size (m)",
           "kind": "number",
           "default": 1,
-          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
+          "help": "Any whole number of metres: 5 costs twenty-five times less than 1, and 50 suits a whole country."
         },
         {
           "name": "look",
@@ -516,7 +516,7 @@
           "label": "Cell size (m)",
           "kind": "number",
           "default": 1,
-          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
+          "help": "Any whole number of metres: 5 costs twenty-five times less than 1, and 50 suits a whole country."
         },
         {
           "name": "look",
@@ -1147,7 +1147,7 @@
           "label": "Cell size (m)",
           "kind": "number",
           "default": 1,
-          "help": "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data."
+          "help": "Any whole number of metres: 5 costs twenty-five times less than 1, and 50 suits a whole country."
         },
         {
           "name": "confirm",
@@ -1541,11 +1541,17 @@
         "text": "Look, terrain, scale and cell for the next model."
       },
       {
-        "kind": "checkbox",
-        "id": "elevacja-5m",
-        "label": "Elevation model at 5 m",
-        "help": "One cell per five metres: twenty-five times less data, and a slow click becomes short.",
-        "default": false
+        "kind": "choice",
+        "id": "dem-cell",
+        "label": "Cell (m)",
+        "help": "One cell per this many metres. 5 costs twenty-five times less than 1, and 25 suits a whole county.",
+        "options": [
+          { "id": "1", "label": "1 m" },
+          { "id": "5", "label": "5 m" },
+          { "id": "10", "label": "10 m" },
+          { "id": "25", "label": "25 m" }
+        ],
+        "default": "1"
       },
       {
         "kind": "choice",
@@ -1851,8 +1857,12 @@
       "The voivodeship whose boundaries you want, or cały kraj for the country.": "Województwo, którego granice chcesz, albo cały kraj.",
       "Powiat or gmina (empty uses the unit chosen in the panel)": "Powiat albo gmina (puste = jednostka z panelu)",
       "A name or a TERYT code such as 1416 or Ostrowski. Leave it empty to use the unit chosen in the panel tree.": "Nazwa albo kod TERYT, np. 1416. Puste pole bierze jednostkę wybraną w drzewie panelu.",
-      "Elevation model at 5 m": "Model wysokości co 5 m",
-      "One cell per five metres: twenty-five times less data, and a slow click becomes short.": "Jedna komórka na pięć metrów: dwadzieścia pięć razy mniej danych i krótsze oczekiwanie.",
+      "Cell (m)": "Komórka (m)",
+      "1 m": "1 m",
+      "5 m": "5 m",
+      "10 m": "10 m",
+      "25 m": "25 m",
+      "One cell per this many metres. 5 costs twenty-five times less than 1, and 25 suits a whole county.": "Jedna komórka na tyle metrów. 5 kosztuje dwadzieścia pięć razy mniej niż 1, a 25 pasuje do całego powiatu.",
       "WCS (coverage)": "WCS (pokrycia)",
       "Height models": "Modele wysokości",
       "The orthophoto coverages of the area, as a raster the map keeps.": "Pokrycia ortofoto obszaru, jako raster, który zostaje na mapie.",
@@ -1887,7 +1897,7 @@
       "Stand the 3D scene on the model's heights.": "Stawia scenę 3D na wysokościach modelu.",
       "Vertical scale of the 3D terrain, 0 to 20.": "Pionowa skala terenu 3D, od 0 do 20.",
       "Cell size (m)": "Rozmiar komórki (m)",
-      "1 gives one cell per metre; 5 gives one per five metres and twenty-five times less data.": "1 daje komórkę na metr; 5 daje komórkę na pięć metrów i dwadzieścia pięć razy mniej danych.",
+      "Any whole number of metres: 5 costs twenty-five times less than 1, and 50 suits a whole country.": "Dowolna liczba metrów: 5 kosztuje dwadzieścia pięć razy mniej niż 1, a 50 pasuje do całego kraju.",
       "Look": "Wygląd",
       "Colours by height, equal-interval classes, or a grey hillshade.": "Barwy według wysokości, pasma równych przedziałów albo szare cieniowanie.",
       "Add terrain KRON86": "Dodaj teren KRON86",

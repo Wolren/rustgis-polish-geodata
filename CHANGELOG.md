@@ -27,16 +27,19 @@
   NMPT surface grid in the background, with progress and Cancel, into the cache under the name the
   model's button reads. The button then adds it at once, so a 207 MB surface grid no longer holds
   the window for a minute, and a grid too big for a command's 120 seconds now lands at all.
-- The panel's Confirm above (MB) slider and its clip tick live in RustGIS's own plugin settings
-  (`host.settings`), so an update of the plugin keeps them and an uninstall erases them. Every
-  command mirrors them into the cache, which is where a tool reads them.
+- The panel's choices (Confirm above, the clip tick, Cell, Model look, 3D terrain and Terrain scale)
+  live in RustGIS's own plugin settings (`host.settings`), so an update keeps them and an uninstall
+  erases them. The state command hands them back to the widgets, and every command mirrors them into
+  the cache, which is where a tool reads them.
 - A download estimated over the confirm mark (300 MB by default) stops before its first byte and names
   the size, the mark and the form's Allow large downloads tick.
 - A command has no form tick, so the elevation model, a WCS coverage and a typed unit download ask
   for a second press within two minutes.
 - The sheet tool carries the confirm tick its refusal names, so a run over the mark can proceed.
 - The elevation model's resolution, look, 3D terrain and scale sit in the panel, and the three model
-  commands follow them.
+  commands follow them. The cell is a **Cell (m)** dropdown (1, 5, 10 or 25), and a run may name any
+  whole number of metres up to 50: the service resamples to the cell in the address. Measured
+  2026-11-16, one box is 492 × 459 cells at 1 m and 20 × 18 at 25 m.
 - A ribbon click on a model button asks first, naming the area and the size; a run with parameters
   skips the ask.
 - The WCS coverages, `dzialki-powiat`, `rejestr-pobierz`, `pobierz-typ`, `bdot500` and `gesut`

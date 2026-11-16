@@ -35,6 +35,13 @@ pub fn attach(answer: &mut Value, state: Value) {
 
 /// The panel's ask mark and clip settings, as the widgets name them.
 const ASK_ID: &str = "ask-mb";
+/// The model widgets, whose values outlive a session in the host's settings.
+const CELL_ID: &str = "dem-cell";
+const LOOK_ID: &str = "dem-look";
+const TERRAIN_ID: &str = "dem-terrain";
+const SCALE_ID: &str = "dem-exaggeration";
+/// The coarsest cell the dropdown offers, matching the model's own limit.
+const CELL_MAX: u32 = 50;
 /// The checkbox that cuts a typed download to the unit boundary.
 const CLIP_ID: &str = "przytnij-jednostke";
 /// A slider's ends, and the mark a stored value must fall between.
@@ -56,6 +63,24 @@ pub fn preferences(host: &mut Host, request: &Value, lang: Lang) -> Result<Value
     }
     if let Some(clip) = values.get(CLIP_ID).and_then(Value::as_bool) {
         settings.clip_unit = clip;
+    }
+    if let Some(cell) = values.get(CELL_ID).and_then(|value| match value {
+        Value::String(text) => text.trim().parse::<u32>().ok(),
+        Value::Number(number) => number.as_u64().map(|cell| cell as u32),
+        _ => None,
+    }) {
+        settings.dem_cell = cell.clamp(1, CELL_MAX);
+    }
+    if let Some(look) = values.get(LOOK_ID).and_then(Value::as_str) {
+        if ["colours", "classes", "shading"].contains(&look) {
+            settings.dem_look = look.to_string();
+        }
+    }
+    if let Some(terrain) = values.get(TERRAIN_ID).and_then(Value::as_bool) {
+        settings.dem_terrain = terrain;
+    }
+    if let Some(scale) = values.get(SCALE_ID).and_then(Value::as_f64) {
+        settings.dem_exaggeration = scale.clamp(0.0, 20.0);
     }
     crate::prefs::save(host, &settings)?;
     let note = text::settings_saved(lang, settings.ask_mb);
@@ -182,7 +207,14 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
     Ok(json!({
         "panel": {
             "items": items,
-            "values": { ASK_ID: settings.ask_mb, CLIP_ID: settings.clip_unit },
+            "values": {
+                ASK_ID: settings.ask_mb,
+                CLIP_ID: settings.clip_unit,
+                CELL_ID: settings.dem_cell.to_string(),
+                LOOK_ID: settings.dem_look,
+                TERRAIN_ID: settings.dem_terrain,
+                SCALE_ID: settings.dem_exaggeration,
+            },
         },
         "area": area.is_some(),
         "layers": others,

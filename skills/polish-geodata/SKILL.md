@@ -113,8 +113,10 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 
 - `dem`, `dem-evr`, `dem-nmpt` add a model from the area: `{"area": "<layer>"}` optional. Each declares
   a dialog form, so a ribbon click opens it and its Run carries Cell size, Look, 3D terrain and scale.
-- The panel sets the defaults for the next click: **Model look** (a dropdown of `colours`, `classes`
-  and `shading`), **3D terrain**, **Terrain scale** (0 to 20) and **Elevation model at 5 m**.
+- The panel sets the defaults for the next click: **Cell (m)** (1, 5, 10 or 25), **Model look** (a
+  dropdown of `colours`, `classes` and `shading`), **3D terrain** and **Terrain scale** (0 to 20).
+  The whole panel state, the ask mark and the clip tick included, lives in `host.settings`, so an
+  update keeps it and an uninstall erases it; `panel-state` hands every value back to the widgets.
 - **Add terrain KRON86**, **Add terrain EVRF2007** and **Add surface NMPT** run `dem-panel`,
   `dem-panel-evr` and `dem-panel-nmpt`, which declare no form: one click adds the model with the
   panel's values, and only a run above the mark asks first.

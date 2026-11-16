@@ -27,6 +27,8 @@ const SURFACE_ASCII: &str =
 /// Bytes one cell costs on the wire: float32 GeoTIFF, and the text an ASCII grid writes.
 const TIFF_BYTES: f64 = 4.0;
 const ASCII_BYTES: f64 = 19.6;
+/// The coarsest cell a run may ask for, in metres: beyond it a model says nothing about the ground.
+const CELL_MAX: u64 = 50;
 /// GUGiK drops a TLS connection now and then: one request in three failed this way (2026-10-27).
 const ATTEMPTS: u32 = 3;
 const RETRY_PAUSE: std::time::Duration = std::time::Duration::from_secs(1);
@@ -116,7 +118,7 @@ fn add_asking(
     }
 
     let (x0, y0, width, height) = snap(boxes.metres);
-    // A coarser cell divides the payload, and the wait, by twenty-five.
+    // A coarser cell divides the payload, and the wait, by the square of its size.
     let cells = f64::from(width) * f64::from(height);
     let grid_cells = cells / f64::from(cell * cell);
     let bytes = grid_cells * kind.bytes_per_cell();
@@ -124,6 +126,7 @@ fn add_asking(
     let address = url_at(kind, x0, y0, width, height, cell);
     let mut megabytes = bytes / 1e6;
     let mut pending = false;
+    let mut counts = (width.div_ceil(cell), height.div_ceil(cell));
     // The box names the run, so the second press confirms this exact model, not the previous one.
     let key = format!("{}:{x0},{y0},{width}x{height}", kind.coverage());
     // A ribbon click sets no option, so it asks first; a dialog, a script or the panel's button runs.
@@ -151,6 +154,8 @@ fn add_asking(
         let prj = file.with_extension("prj");
         std::fs::write(&prj, gk92::WKT)
             .map_err(|e| text::file_failed(lang, &path_text(&prj), &e.to_string()))?;
+        // The grid's own header names the cells the service chose, which rounding can miss by one.
+        counts = grid_counts(&file).unwrap_or(counts);
         let path = path_text(&file);
         attempts(|| host.call("layer.addData", json!({ "path": path, "name": wanted })))?;
         resolved_name(host, &wanted)
@@ -177,8 +182,7 @@ fn add_asking(
             lang,
             &name,
             kind.datum(),
-            // The service rounds the count up, so 459 m at 5 m is 92 rows and not 91.
-            (width.div_ceil(cell), height.div_ceil(cell)),
+            counts,
             megabytes,
             &source,
             look.name(),
@@ -196,9 +200,9 @@ fn add_asking(
         "coverage": kind.coverage(),
         "datum": kind.datum(),
         "format": if kind.tiff() { "GeoTIFF" } else { "ASCII grid" },
-        "resolution": 1,
-        "width": width,
-        "height": height,
+        "resolution": cell,
+        "width": counts.0,
+        "height": counts.1,
         "box": [x0, y0, x0 + i64::from(width), y0 + i64::from(height)],
         "megabytes": megabytes.round(),
         "styled": styled,
@@ -309,7 +313,8 @@ pub(crate) fn look_of(request: &Value) -> Look {
     match panel_number(request, "dem-look") {
         Some(1) => Look::Classes,
         Some(2) => Look::Shading,
-        _ => Look::Colours,
+        // Nothing set the widget, so the stored choice stands.
+        _ => look_named(&crate::prefs::for_tool().dem_look),
     }
 }
 
@@ -450,6 +455,7 @@ fn exaggeration(request: &Value) -> Option<f64> {
     asked
         .or(panel)
         .filter(|value| (0.0..=20.0).contains(value))
+        .or(Some(crate::prefs::for_tool().dem_exaggeration))
 }
 
 /// Whether the model should become the 3D scene's ground: on unless the request turns it off.
@@ -459,7 +465,7 @@ fn terrain_wanted(request: &Value) -> bool {
         .and_then(|params| params.get("terrain"))
         .and_then(Value::as_bool)
         .or_else(|| panel_bool(request, "dem-terrain"))
-        .unwrap_or(true)
+        .unwrap_or_else(|| crate::prefs::for_tool().dem_terrain)
 }
 
 /// Makes the model the 3D scene's terrain, so a tilted scene stands on it.
@@ -672,22 +678,30 @@ fn walk(node: &Value, visit: &mut impl FnMut(f64, f64)) {
     }
 }
 
-/// The cell size the request asks for: five metres shrinks a payload twenty-five times.
+/// The cell size a run asks for, in metres: any whole number the panel offers or a script names.
+///
+/// The service resamples to `RESX`, so 10 m over a county costs a hundredth of the 1 m payload.
+/// Measured 2026-11-16: 0.5 m and 25 m are served too, and 0.5 m only upsamples 1 m data.
 fn cell_of(request: &Value) -> u32 {
     let asked = request
         .get("params")
         .and_then(|params| params.get("rozdzielczosc"))
-        .and_then(Value::as_u64);
+        .and_then(Value::as_u64)
+        // A past field read millimetres, so 5000 still means five metres.
+        .map(|cell| if cell == 5_000 { 5 } else { cell });
     let panel = request
         .get("panel")
         .and_then(|panel| panel.get("values"))
-        .and_then(|values| values.get("elevacja-5m"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    match (asked, panel) {
-        (Some(5), _) | (Some(5_000), _) | (_, true) => 5,
-        _ => 1,
-    }
+        .and_then(|values| values.get("dem-cell"))
+        .and_then(|value| match value {
+            Value::Number(number) => number.as_u64(),
+            Value::String(text) => text.trim().parse().ok(),
+            _ => None,
+        });
+    let stored = crate::prefs::for_tool().dem_cell;
+    asked
+        .or(panel)
+        .map_or(stored, |cell| cell.clamp(1, CELL_MAX) as u32)
 }
 
 /// The whole-metre box a one-metre grid needs: floor the low edges, ceil the high ones.
@@ -723,6 +737,22 @@ pub fn url_at(kind: Kind, x0: i64, y0: i64, width: u32, height: u32, cell: u32) 
         kind.endpoint(),
         kind.coverage()
     )
+}
+
+/// The columns and rows an ASCII grid's own header names.
+fn grid_counts(path: &Path) -> Option<(u32, u32)> {
+    let head = std::fs::read_to_string(path).ok()?;
+    let mut columns = None;
+    let mut rows = None;
+    for line in head.lines().take(8) {
+        let mut parts = line.split_whitespace();
+        match parts.next()?.to_ascii_lowercase().as_str() {
+            "ncols" => columns = parts.next()?.parse().ok(),
+            "nrows" => rows = parts.next()?.parse().ok(),
+            _ => {}
+        }
+    }
+    Some((columns?, rows?))
 }
 
 /// Runs a host call until it answers. The app downloads the address itself, and a dropped TLS
@@ -932,6 +962,24 @@ mod tests {
     }
 
     #[test]
+    fn the_cell_comes_from_the_request_or_the_panel_dropdown() {
+        assert_eq!(cell_of(&json!({ "params": { "rozdzielczosc": 10 } })), 10);
+        assert_eq!(
+            cell_of(&json!({ "panel": { "values": { "dem-cell": "25" } } })),
+            25
+        );
+        // The request wins over the panel, and a past millimetre value still reads as metres.
+        let both = json!({
+            "params": { "rozdzielczosc": 5_000 },
+            "panel": { "values": { "dem-cell": "25" } }
+        });
+        assert_eq!(cell_of(&both), 5, "the request wins");
+        // A cell outside 1 to 50 falls back to the native metre, or to the coarsest offered.
+        assert_eq!(cell_of(&json!({ "params": { "rozdzielczosc": 0 } })), 1);
+        assert_eq!(cell_of(&json!({ "params": { "rozdzielczosc": 500 } })), 50);
+    }
+
+    #[test]
     fn only_the_kron86_terrain_model_is_geotiff() {
         assert!(Kind::TerrainKron.tiff());
         assert!(!Kind::TerrainEvrf.tiff(), "EVRF2007 comes as an ASCII grid");
@@ -1000,10 +1048,12 @@ mod tests {
     }
 
     #[test]
-    fn a_panel_scale_outside_the_range_is_ignored() {
+    fn a_scale_outside_the_range_falls_back_to_the_stored_one() {
         let wild = json!({ "panel": { "values": { "dem-exaggeration": 80 } } });
-        assert_eq!(exaggeration(&wild), None);
-        let none = json!({ "panel": { "values": {} } });
-        assert_eq!(exaggeration(&none), None);
+        let scale = exaggeration(&wild).expect("a scale always stands");
+        assert!((0.0..=20.0).contains(&scale), "{scale} is in range");
+        assert_ne!(scale, 80.0, "80 is out of range");
+        let asked = json!({ "params": { "exaggeration": 2.5 } });
+        assert_eq!(exaggeration(&asked), Some(2.5), "the request wins");
     }
 }

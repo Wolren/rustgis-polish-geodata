@@ -144,8 +144,8 @@ A run estimated over the mark stops before its first page. The answer names the 
 the form's **Allow large downloads** tick, and the rerun with the tick downloads. The estimate
 comes from the service's own count and one sampled page, so the number is the service's weight, not
 a guess from the area. A confirmed run stops at the ceiling, which is 256 MB or the mark when that
-is higher, and the notice says where it stopped. The mark and the clip tick live in RustGIS's own
-plugin settings, so an update of the plugin keeps them and an uninstall erases them. There
+is higher, and the notice says where it stopped. The mark, the clip tick and the model widgets live in
+RustGIS's own plugin settings, so an update of the plugin keeps them and an uninstall erases them. There
 is no feature cap: the bytes bound every run, so a layer of small features takes as many as fit. A
 city's parcels weigh about 9 MB, measured on Warsaw: 5 248 parcels. An area the service counts at
 zero stops before the first page. Only addresses, streets, parcels and buildings keep a small box;
@@ -166,10 +166,11 @@ built-in Clip and replaces the layer with the result.
 The panel's **Clip the download to the unit boundary** checkbox is on by default: a typed download
 follows the unit's shape. Turn it off to keep the whole bounding box, and the run says so.
 
-**The elevation model: resolution, look and terrain.** The panel carries **Elevation model at 5 m**,
-**Model look** (0 colours, 1 classes, 2 shading), **3D terrain** and **Terrain scale** (0 to 20); the three
+**The elevation model: cell, look and terrain.** The panel carries **Cell (m)** (1, 5, 10 or 25),
+**Model look** (Colours, Classes or Shading), **3D terrain** and **Terrain scale** (0 to 20); the three
 model buttons follow those values, and a parameter overrides one for a single run:
-`{"rozdzielczosc": 5, "look": "shading", "terrain": false, "exaggeration": 2}`. Three buttons under
+`{"rozdzielczosc": 10, "look": "shading", "terrain": false, "exaggeration": 2}`. Any whole number of
+metres up to 50 works, because the service resamples to the cell the address names. Three buttons under
 the controls, **Add terrain KRON86**, **Add terrain EVRF2007** and **Add surface NMPT**, run the model
 with those values in one click. One cell per five metres
 shrinks the payload twenty-five times: the same Poznań box is 1 393 × 1 152 cells and 31.4 MB at 1 m,
