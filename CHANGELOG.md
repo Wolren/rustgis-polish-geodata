@@ -21,6 +21,9 @@
   coordinate system, so the geometry stays in metres. Measured on 2026-11-22 with parcel
   `306401_1.0001.14/4`: the exported Shapefile reports `EPSG:2180`, and `statystyki` over it and a
   PL-1992 model answers mean, min and max with no conversion.
+- An EVRF2007 or NMPT run above 250 000 cells stops before the first byte and names the cell that
+  fits, or the KRON86 terrain. Measured on 2026-11-22: the dialog at 5 m over 14.9 by 7.0 km
+  (4 172 850 cells) held the window past two minutes, and the host stopped the run.
 
 ### RustGIS 0.7.0
 

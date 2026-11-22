@@ -2300,6 +2300,49 @@ pub fn nmt_needs_area(lang: Lang) -> String {
     .to_string()
 }
 
+/// A grid too big for one click: the ASCII path adds it on the window thread.
+pub fn nmt_too_many_cells(
+    lang: Lang,
+    cells: f64,
+    size: (f64, f64),
+    cell: u32,
+    needed: Option<u32>,
+    most: f64,
+    datum: &str,
+) -> String {
+    let (width, height) = (num(lang, size.0, 1), num(lang, size.1, 1));
+    let count = grouped(lang, cells);
+    let most = grouped(lang, most);
+    match (lang, needed) {
+        (Lang::En, Some(needed)) => format!(
+            "The {datum} terrain at {cell} m over {width} by {height} km is {count} cells; one click adds at most {most}. Set Cell to {needed} m or more, or take the KRON86 terrain, which arrives as a GeoTIFF and never holds the window."
+        ),
+        (Lang::En, None) => format!(
+            "The {datum} terrain at {cell} m over {width} by {height} km is {count} cells; one click adds at most {most}, and even 50 m is too fine. Take the KRON86 terrain, which arrives as a GeoTIFF and never holds the window."
+        ),
+        (Lang::Pl, Some(needed)) => format!(
+            "Teren {datum} przy komórce {cell} m na obszarze {width} na {height} km to {count} komórek; jedno kliknięcie dodaje najwyżej {most}. Ustaw komórkę na {needed} m albo większą, albo weź teren KRON86, który przychodzi jako GeoTIFF i nie trzyma okna."
+        ),
+        (Lang::Pl, None) => format!(
+            "Teren {datum} przy komórce {cell} m na obszarze {width} na {height} km to {count} komórek; jedno kliknięcie dodaje najwyżej {most}, a nawet 50 m to za dużo. Weź teren KRON86, który przychodzi jako GeoTIFF i nie trzyma okna."
+        ),
+    }
+}
+
+/// A count in the reader's grouping: a comma every three digits in English, a space in Polish.
+fn grouped(lang: Lang, value: f64) -> String {
+    let whole = format!("{:.0}", value);
+    let separator = if lang == Lang::Pl { ' ' } else { ',' };
+    let mut out = String::new();
+    for (index, digit) in whole.chars().rev().enumerate() {
+        if index > 0 && index % 3 == 0 {
+            out.push(separator);
+        }
+        out.push(digit);
+    }
+    out.chars().rev().collect()
+}
+
 pub fn nmt_outside_poland(lang: Lang) -> String {
     pick!(
         lang,
@@ -2531,6 +2574,17 @@ pub fn stats_done(lang: Lang, layer: &str, stats: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_big_grid_says_how_many_cells_and_the_cell_that_fits() {
+        let said = nmt_too_many_cells(Lang::En, 4_172_850.0, (14.9, 7.0), 5, Some(21), 250_000.0, "PL-EVRF2007-NH");
+        assert!(said.contains("4,172,850"), "{said}");
+        assert!(said.contains("21 m"), "{said}");
+        assert!(said.contains("KRON86"), "{said}");
+        let polish = nmt_too_many_cells(Lang::Pl, 4_172_850.0, (14.9, 7.0), 5, Some(21), 250_000.0, "PL-EVRF2007-NH");
+        assert!(polish.contains("4 172 850"), "{polish}");
+        assert!(polish.contains("21 m"), "{polish}");
+    }
 
     #[test]
     fn polish_counts_follow_its_plural_rules() {

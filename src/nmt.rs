@@ -29,6 +29,9 @@ const TIFF_BYTES: f64 = 4.0;
 const ASCII_BYTES: f64 = 19.6;
 /// The coarsest cell a run may ask for, in metres: beyond it a model says nothing about the ground.
 const CELL_MAX: u64 = 50;
+/// The most cells one click adds: the ASCII path hands the grid to the app on its window thread,
+/// and 4.17 million cells held the window past two minutes (measured 2026-11-22).
+const MAX_ASCII_CELLS: f64 = 250_000.0;
 /// GUGiK drops a TLS connection now and then: one request in three failed this way (2026-10-27).
 const ATTEMPTS: u32 = 3;
 const RETRY_PAUSE: std::time::Duration = std::time::Duration::from_secs(1);
@@ -121,6 +124,18 @@ fn add_asking(
     // A coarser cell divides the payload, and the wait, by the square of its size.
     let cells = f64::from(width) * f64::from(height);
     let grid_cells = cells / f64::from(cell * cell);
+    if !kind.tiff() && grid_cells > MAX_ASCII_CELLS {
+        let needed = fitting_cell(width, height).filter(|needed| *needed > cell);
+        return Err(text::nmt_too_many_cells(
+            lang,
+            grid_cells,
+            (f64::from(width) / 1000.0, f64::from(height) / 1000.0),
+            cell,
+            needed,
+            MAX_ASCII_CELLS,
+            kind.datum(),
+        ));
+    }
     let bytes = grid_cells * kind.bytes_per_cell();
     let wanted = text::nmt_layer_name(kind.surface(), kind.datum(), cell);
     let address = url_at(kind, x0, y0, width, height, cell);
@@ -823,9 +838,24 @@ fn path_text(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
+/// The coarsest cell that fits one click for a box, when one exists: the cap is on cells.
+fn fitting_cell(width: u32, height: u32) -> Option<u32> {
+    let cells = f64::from(width) * f64::from(height);
+    let needed = (cells / MAX_ASCII_CELLS).sqrt().ceil() as u32;
+    (needed > 0 && u64::from(needed) <= CELL_MAX).then_some(needed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_big_ascii_box_names_the_cell_that_fits() {
+        // The box that held the window on 2026-11-22: 14.9 by 7.0 km at 5 m.
+        assert_eq!(fitting_cell(14_852, 7_026), Some(21));
+        assert_eq!(fitting_cell(5_000, 5_000), Some(10));
+        assert_eq!(fitting_cell(100_000, 100_000), None);
+    }
 
     fn polygon(ring: &[(f64, f64)]) -> Value {
         let coordinates: Vec<Value> = ring.iter().map(|(x, y)| json!([x, y])).collect();

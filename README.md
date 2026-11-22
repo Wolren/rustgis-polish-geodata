@@ -268,6 +268,11 @@ into the cache under the name the model's button looks for; the button then adds
 the EVRF2007 terrain and the NMPT surface need this: the KRON86 terrain arrives as a GeoTIFF through
 the app's own download, so it never holds the window.
 
+One click adds at most 250 000 cells of the ASCII grids, because the window waits for the whole add.
+A bigger run stops before the first byte and names the cell that fits: a 14.9 by 7.0 km box at 5 m is
+4 172 850 cells, and 21 m brings it under the cap. The dialog keeps the other fields, so one click on
+**Run** with the coarser cell is enough. The KRON86 terrain has no such limit.
+
 ## Coverages (WCS)
 
 Eight GUGiK coverages arrive as a raster of the area: three orthophoto series and five terrain or

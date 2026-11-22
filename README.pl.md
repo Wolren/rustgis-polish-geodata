@@ -143,6 +143,11 @@ Wysokości pobiera siatkę w tle, z postępem i Anuluj, i zapisuje ją w cache p
 przycisk modelu; przycisk doda ją wtedy od razu. Dotyczy to tylko terenu EVRF2007 i pokrycia NMPT:
 teren KRON86 przychodzi jako GeoTIFF przez własne pobieranie aplikacji, więc nie trzyma okna.
 
+Jedno kliknięcie dodaje najwyżej 250 000 komórek siatek ASCII, bo okno czeka na całe dodanie.
+Większy przebieg zatrzymuje się przed pierwszym bajtem i podaje komórkę, która się mieści: obszar
+14,9 na 7,0 km przy 5 m to 4 172 850 komórek, a 21 m mieści się w limicie. Formularz trzyma pozostałe
+pola, więc wystarczy jedno kliknięcie **Uruchom** z grubszą komórką. Teren KRON86 nie ma tego limitu.
+
 ### Statystyki stref
 
 `statystyki` kładzie liczby modelu pod warstwą poligonową: średnią, minimum, maksimum, sumę, liczbę
