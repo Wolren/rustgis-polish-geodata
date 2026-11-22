@@ -348,6 +348,10 @@ puts one layer on the map instead of all of them.
 | **Geocode a CSV** (tool) | UUG | a point layer from a CSV, with a count of the misses |
 | **Check parcels from a CSV** (tool) | ULDK | a parcel layer from a CSV, with a count of the misses |
 
+A parcel layer keeps PL-1992, the system ULDK answers in: RustGIS 0.8.0 stores it as it came, so the
+geometry stays in metres. A statistics run over it and a terrain model in PL-1992 needs no
+conversion, and the exported Shapefile says EPSG:2180 in its `.prj`.
+
 ## For agents
 
 ```text

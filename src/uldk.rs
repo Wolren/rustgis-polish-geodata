@@ -1,8 +1,9 @@
 //! ULDK: Poland's parcel locator.
 //!
-//! `GetParcelByXY` takes `x,y` in EPSG:2180, so the map centre is projected first and the
-//! returned WKT is projected back. The answer is one status line followed by the requested
-//! fields, pipe-separated, the last one the geometry.
+//! `GetParcelByXY` takes `x,y` in EPSG:2180, so the map centre is projected first. The returned
+//! WKT is kept in EPSG:2180: RustGIS 0.8.0 stores a layer in its own system, so the parcels stay
+//! in metres. The answer is one status line followed by the requested fields, pipe-separated, the
+//! last one the geometry.
 
 use crate::gml;
 use crate::host::{self, Host};
@@ -16,6 +17,19 @@ const ULDK: &str = "https://uldk.gugik.gov.pl/";
 /// The fields asked of ULDK, for a parcel found by a point or by its identifier.
 const PARCEL_NAME: &str = "Parcel from ULDK";
 const FIELDS: &str = "parcel,voivodeship,county,commune,teryt,geom_wkt";
+
+/// ULDK answers in PL-1992, and the layer keeps that system, so no coordinate is converted.
+const CRS_2180: &str = "EPSG:2180";
+
+/// A GeoJSON `crs` member naming PL-1992: `host.addLayer` reads it and stores the layer in it.
+fn crs_2180() -> Value {
+    json!({ "type": "name", "properties": { "name": CRS_2180 } })
+}
+
+/// A coordinate as ULDK gave it, in metres: the layer keeps PL-1992.
+fn unchanged(x: f64, y: f64) -> [f64; 2] {
+    [x, y]
+}
 
 /// The parcel under a point: `x`/`y` in PL-1992, or the map centre.
 pub fn parcel(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, String> {
@@ -99,7 +113,7 @@ pub fn parcels_csv(request: &Value, lang: Lang) -> Result<Value, String> {
         match http::fetch(&url, 20, lang) {
             Ok(answer) if answer.starts_with('0') => match answer_body(&answer, lang) {
                 Ok((_fields, wkt)) => {
-                    let Some(geometry) = gml::wkt_to_geojson(&wkt, tm::to_wgs84) else {
+                    let Some(geometry) = gml::wkt_to_geojson(&wkt, unchanged) else {
                         missing.push(json!(id));
                         continue;
                     };
@@ -126,7 +140,7 @@ pub fn parcels_csv(request: &Value, lang: Lang) -> Result<Value, String> {
         return Err(text::uldk_none_found(lang, total));
     }
     let name = text::uldk_csv_layer(lang);
-    let collection = json!({ "type": "FeatureCollection", "features": features });
+    let collection = json!({ "type": "FeatureCollection", "crs": crs_2180(), "features": features });
     let note = text::uldk_csv_done(lang, features.len(), missing.len());
     Ok(json!({
         "layers": [{ "name": name, "geojson": collection }],
@@ -151,13 +165,13 @@ fn answer(host: &mut Host, body: &str, lang: Lang, asked: Option<[f64; 2]>) -> R
         properties.insert("queryPoint".into(), json!([lon, lat]));
     }
 
-    let geometry = gml::wkt_to_geojson(&wkt, tm::to_wgs84).ok_or_else(|| text::uldk_bad_geometry(lang))?;
+    let geometry = gml::wkt_to_geojson(&wkt, unchanged).ok_or_else(|| text::uldk_bad_geometry(lang))?;
     let feature = json!({
         "type": "Feature",
         "geometry": geometry,
         "properties": Value::Object(properties),
     });
-    let collection = json!({ "type": "FeatureCollection", "features": [feature] });
+    let collection = json!({ "type": "FeatureCollection", "crs": crs_2180(), "features": [feature] });
 
     let parcel = fields.first().cloned().unwrap_or_default();
     let name = text::uldk_layer(lang, &parcel);
@@ -228,5 +242,14 @@ mod tests {
     fn names_the_layer_in_the_requested_language() {
         assert_eq!(text::uldk_layer(Lang::En, "139/1"), "Parcel 139/1");
         assert_eq!(text::uldk_layer(Lang::Pl, "139/1"), "Działka 139/1");
+    }
+
+    #[test]
+    fn a_parcel_keeps_pl1992_metres() {
+        let wkt = "SRID=2180;POLYGON((358000 506000,358100 506000,358100 506100,358000 506100,358000 506000))";
+        let geometry = gml::wkt_to_geojson(wkt, unchanged).unwrap();
+        assert_eq!(geometry["coordinates"][0][0][0].as_f64(), Some(358000.0));
+        assert_eq!(geometry["coordinates"][0][0][1].as_f64(), Some(506000.0));
+        assert_eq!(crs_2180()["properties"]["name"], "EPSG:2180");
     }
 }

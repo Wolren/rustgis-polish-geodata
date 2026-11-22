@@ -174,6 +174,10 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 | `parcel` | the parcel under the map centre |
 | `obreby {"teryt": "306401_1"}` | the cadastral obręby of a unit, with the codes parcels use |
 
+A parcel layer keeps PL-1992: the layer is added with its own coordinate system, so the geometry
+stays in metres. `statystyki` over it and a PL-1992 model converts nothing, and an export to
+Shapefile or GeoPackage says EPSG:2180.
+
 ## CSV tools
 
 Both take a file through the host: the tool receives the bytes in `files`, and the parameter holds

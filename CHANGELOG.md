@@ -17,6 +17,10 @@
 - **Clip to layer** and **Save GeoPackage** declare dialog forms: the layer, the boundary and the
   table are picked from lists instead of typed, and the save path is asked for. The table field is
   new in 0.8.0.
+- A parcel layer keeps PL-1992: `parcel`, `dzialka-id` and the CSV check add it with its own
+  coordinate system, so the geometry stays in metres. Measured on 2026-11-22 with parcel
+  `306401_1.0001.14/4`: the exported Shapefile reports `EPSG:2180`, and `statystyki` over it and a
+  PL-1992 model answers mean, min and max with no conversion.
 
 ### RustGIS 0.7.0
 
