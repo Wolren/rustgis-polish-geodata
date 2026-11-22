@@ -171,7 +171,9 @@ the WCS coverage name their size first; a typed unit weighs the service's count 
 A county run stops at the byte budget, and a second press finishes it.
 
 The WFS filter returns whole features that touch the area. **Clip to layer** cuts them with the
-built-in Clip and replaces the layer with the result.
+built-in Clip and replaces the layer with the result. A ribbon click opens a dialog: **Layer** is the
+one to cut, **Boundary** is what it is cut to. Leave both empty to cut the active layer to the
+panel's boundary, then to the area layer.
 
 The panel's **Clip the download to the unit boundary** checkbox is on by default: a typed download
 follows the unit's shape. Turn it off to keep the whole bounding box, and the run says so.

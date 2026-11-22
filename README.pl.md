@@ -116,7 +116,9 @@ jednostki proszą o drugie naciśnięcie tego samego przycisku w ciągu dwóch m
 najpierw podają rozmiar; pobranie typu waży obiekty usługi przed pierwszym bajtem.
 
 Filtr WFS zwraca całe obiekty, które dotykają obszaru. **Przytnij do warstwy** tnie je wbudowanym
-Clipem i zastępuje warstwę wynikiem.
+Clipem i zastępuje warstwę wynikiem. Kliknięcie na wstędze otwiera formularz: **Warstwa** to ta
+cięta, **Granica** to ta, do której tnie. Oba puste pola tną aktywną warstwę do granicy z panelu,
+a potem do warstwy obszaru.
 
 Panel niesie domyślne ustawienia modelu: **Komórka (m)** (1, 5, 10 albo 25), **Wygląd modelu** (lista:
 kolory, klasy, cieniowanie), **Teren 3D** i **Skalę terenu** (0 do 20). Trzy przyciski modelu biorą te

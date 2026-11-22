@@ -14,6 +14,9 @@
   and the panel's pick runs `obszar-json`. The freed slot carries `statystyki`, so the tab still has
   256 commands.
 - The package's tool parameter limit follows the host: 64 instead of 32.
+- **Clip to layer** and **Save GeoPackage** declare dialog forms: the layer, the boundary and the
+  table are picked from lists instead of typed, and the save path is asked for. The table field is
+  new in 0.8.0.
 
 ### RustGIS 0.7.0
 

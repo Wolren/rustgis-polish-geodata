@@ -261,7 +261,21 @@
       "label": "Clip\nto layer",
       "icon": "buffer",
       "help": "Clips a layer to a boundary layer: the area layer by default, or the one you choose in the panel. A WFS answer returns whole features that touch it; this cuts them.",
-      "params": "{\"layer\": \"layer name (optional, the active layer or the newest one when left out)\", \"obszar\": \"boundary layer name (optional, the panel's choice or the area layer when left out)\"}"
+      "params": "{\"layer\": \"layer name (optional, the active layer or the newest one when left out)\", \"obszar\": \"boundary layer name (optional, the panel's choice or the area layer when left out)\"}",
+      "form": [
+        {
+          "name": "layer",
+          "label": "Layer",
+          "kind": "vectorLayer",
+          "help": "The layer to cut. Empty cuts the active layer, or the newest one."
+        },
+        {
+          "name": "obszar",
+          "label": "Boundary",
+          "kind": "polygonLayer",
+          "help": "The boundary to cut to. Empty uses the panel's choice, then the area layer."
+        }
+      ]
     },
     {
       "id": "wyczysc-cache",
@@ -683,7 +697,22 @@
       "label": "Save\nGeoPackage",
       "icon": "export_layer",
       "help": "Saves the active vector layer, or the one you name, to the full path in `plik`. The host has no save dialog yet, so this command is for agents and scripts.",
-      "params": "{\"warstwa\": \"layer name (optional, the active layer or the newest one when left out)\", \"plik\": \"full path (required)\"}"
+      "params": "{\"warstwa\": \"layer name (optional, the active layer or the newest one when left out)\", \"plik\": \"full path (required)\"}",
+      "form": [
+        {
+          "name": "warstwa",
+          "label": "Layer or table",
+          "kind": "table",
+          "help": "The layer or table to save. Empty saves the active one."
+        },
+        {
+          "name": "plik",
+          "label": "Full path",
+          "kind": "text",
+          "required": true,
+          "help": "The full path of the .gpkg file. There is no save dialog yet."
+        }
+      ]
     },
     {
       "id": "wmts",
@@ -3857,6 +3886,14 @@
       "The raster the statistics read: the terrain model, a surface model, a coverage.": "Raster, z którego statystyki czytają: model terenu, model powierzchni, pokrycie.",
       "Statistic": "Statystyka",
       "All six statistics, or one of them.": "Wszystkie sześć statystyk albo jedna z nich.",
+      "Layer": "Warstwa",
+      "The layer to cut. Empty cuts the active layer, or the newest one.": "Warstwa do przycięcia. Puste tnie aktywną warstwę albo najnowszą.",
+      "Boundary": "Granica",
+      "The boundary to cut to. Empty uses the panel's choice, then the area layer.": "Granica cięcia. Puste bierze wybór z panelu, a potem warstwę obszaru.",
+      "Layer or table": "Warstwa albo tabela",
+      "The layer or table to save. Empty saves the active one.": "Warstwa albo tabela do zapisania. Puste zapisuje aktywną.",
+      "Full path": "Pełna ścieżka",
+      "The full path of the .gpkg file. There is no save dialog yet.": "Pełna ścieżka pliku .gpkg. Nie ma jeszcze okna zapisu.",
       "Wody\nlayers": "Wody:\nwarstwy",
       "Lists the layers of one Wody Polskie service: the id to pass as warstwa, and its title. Without usluga it lists the services with their layer counts.": "Wypisuje warstwy jednej usługi Wody Polskie: identyfikator do parametru warstwa i tytuł. Bez uslugi wypisuje usługi z liczbą warstw.",
       "Area from a\nunit": "Obszar z\njednostki",

@@ -25,9 +25,9 @@ PARAM_KINDS = {
     "number", "text", "choice", "bool", "file",
 }
 # A command dialog takes a raster layer and no file: the command asks for a path itself.
-FORM_KINDS = (PARAM_KINDS - {"file"}) | {"rasterLayer"}
-# A panel widget: docs/plugins.md, "A panel".
-PANEL_KINDS = {"text", "checkbox", "slider", "button", "tree", "form", "choice", "date", "range", "pick"}
+FORM_KINDS = (PARAM_KINDS - {"file"}) | {"rasterLayer", "table"}
+# A panel widget: docs/plugins.md, "A panel". `tabs` arrived with RustGIS 0.8.0.
+PANEL_KINDS = {"text", "checkbox", "slider", "button", "tree", "form", "choice", "tabs", "date", "range", "pick"}
 PICK_SHAPES = {"point", "box"}
 MAX_PANEL_ITEMS = 32
 MAX_CHOICES_PANEL = 1_000
