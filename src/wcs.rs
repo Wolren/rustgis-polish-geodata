@@ -212,9 +212,7 @@ pub fn add(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, String
                 megabytes = size_of(&asc);
             } else {
                 crate::gate::second_press(&key, &wanted, fit.megabytes, lang)?;
-                // One attempt: the window waits, so the three retries a tool makes would hold it
-                // for minutes when the service stalls.
-                http::download_once(&address, &asc, 30, lang)?;
+                http::download(&address, &asc, 110, lang)?;
             }
             let head = head_of(&asc)?;
             if !ascii_grid(&head) {

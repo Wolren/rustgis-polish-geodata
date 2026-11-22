@@ -99,12 +99,6 @@ warstwa czyta wtedy przez ten login. Własne pobrania wtyczki sięgają tylko pu
 | --- | --- |
 | Próg potwierdzenia | 300 MB domyślnie, w panelu suwak 5 do 500 MB |
 | Twardy sufit | 256 MB albo próg, gdy jest wyższy, po potwierdzeniu |
-| Jedno polecenie | 30 MB, bo okno czeka, a host zatrzymuje polecenie po 120 s |
-
-Polecenie pobiera najwyżej 30 MB. Większy przebieg należy do narzędzia, które pobiera w tle
-z postępem i Anuluj: krajowy przebieg gmin w **Granicach administracyjnych** podaje nazwę narzędzia
-zamiast trzymać okno przez minutę (zmierzone 2026-11-22: 2 479 gminy, 59 s). Narzędzie zachowuje
-pełny sufit.
 
 Pobranie szacowane powyżej progu zatrzymuje się przed pierwszym bajtem. Odpowiedź podaje rozmiar,
 próg i zaznaczenie **Duże pobrania**; ponowne uruchomienie z zaznaczeniem pobiera. Szacunek

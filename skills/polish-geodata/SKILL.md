@@ -74,9 +74,6 @@ Limits the tools enforce:
   by default) stops before its first byte and names the size. Tick the form's **Allow large
   downloads** and run again. A confirmed run stops at 300 MB by default. The mark is the panel's
   **Confirm above (MB)** slider, 5 to 500 MB.
-- A command fetches at most 30 MB: the window waits for it, and the host stops a command at 120 s.
-  Above that the command names its tool. A country run of gminy in `granice` answers with the tool's
-  name instead of running for about a minute.
 - An area the service counts at zero stops before the first page. The Osnowa services ignore the area:
   the plugin fetches the whole set (under 7 000 points), cuts it to the area's box, and says so.
 
