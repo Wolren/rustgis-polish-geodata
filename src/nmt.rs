@@ -158,13 +158,12 @@ fn add_asking(
         }
     } else {
         let file = grid_file(kind, x0, y0, width, height, cell);
-        if file.exists() {
-            // The grid is already on disk: the click costs no download, so no ask either.
-            megabytes = file.metadata().map(|meta| meta.len()).unwrap_or(0) as f64 / 1e6;
-        } else {
-            confirm_download(&key, &wanted, &source, megabytes, configured, lang)?;
-            megabytes = http::download(&address, &file, 110, lang)? as f64 / 1e6;
-        }
+        let Some(stored) = file.metadata().ok() else {
+            // The window waits for the whole fetch, so a grid that is not on disk goes through
+            // the background tool: a command has no progress and no Cancel of its own.
+            return Err(text::nmt_grid_needs_tool(lang, &wanted, &source, megabytes));
+        };
+        megabytes = stored.len() as f64 / 1e6;
         // An ASCII grid carries no CRS, so the sidecar places it.
         let prj = file.with_extension("prj");
         std::fs::write(&prj, gk92::WKT)

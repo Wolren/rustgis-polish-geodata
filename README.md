@@ -262,11 +262,12 @@ A click that names no option counts cells, MB and seconds and downloads nothing;
 within 120 s, downloads. A dialog's Run and a panel button name the settings, so only a grid above
 the mark asks there. A grid already in the cache needs no press at all.
 
-A big grid takes minutes, and a command holds the window until it answers. **Download a grid model**
-in the Elevation group fetches the grid in the background, with progress and Cancel, and writes it
-into the cache under the name the model's button looks for; the button then adds it at once. Only
-the EVRF2007 terrain and the NMPT surface need this: the KRON86 terrain arrives as a GeoTIFF through
-the app's own download, so it never holds the window.
+A big grid takes minutes, and a command has no progress or Cancel, so the EVRF2007 and NMPT buttons
+never fetch. **Download a grid model** in the Elevation group fetches the grid in the background, with
+progress and Cancel, and writes it into the cache under the name the model's button looks for; the
+button then adds the stored grid at once. A grid that is not stored answers with the tool's name.
+Only the EVRF2007 terrain and the NMPT surface need this: the KRON86 terrain arrives as a GeoTIFF
+through the app's own download, so it never holds the window.
 
 One click adds at most 250 000 cells of the ASCII grids, because the window waits for the whole add.
 A bigger run stops before the first byte and names the cell that fits: a 14.9 by 7.0 km box at 5 m is

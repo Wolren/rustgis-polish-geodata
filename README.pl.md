@@ -138,10 +138,12 @@ Duża siatka wysokości czeka na drugie naciśnięcie. Pierwsze waży przebieg w
 pobiera. Drugie, w ciągu 120 s, pobiera. Mała siatka idzie od razu, a pobrana wcześniej liczy się z
 pliku w cache.
 
-Duża siatka trwa minuty, a polecenie trzyma okno do odpowiedzi. **Pobierz model siatkowy** w grupie
-Wysokości pobiera siatkę w tle, z postępem i Anuluj, i zapisuje ją w cache pod nazwą, której szuka
-przycisk modelu; przycisk doda ją wtedy od razu. Dotyczy to tylko terenu EVRF2007 i pokrycia NMPT:
-teren KRON86 przychodzi jako GeoTIFF przez własne pobieranie aplikacji, więc nie trzyma okna.
+Duża siatka trwa minuty, a polecenie nie ma postępu ani Anuluj, więc przyciski terenu EVRF2007
+i pokrycia NMPT nic nie pobierają. **Pobierz model siatkowy** w grupie Wysokości ściąga siatkę w tle,
+z postępem i Anuluj, i zapisuje ją w cache pod nazwą, której szuka przycisk modelu; przycisk doda
+zapisaną siatkę od razu. Siatka, której nie ma w cache, wskazuje nazwę narzędzia. Dotyczy to tylko
+terenu EVRF2007 i pokrycia NMPT: teren KRON86 przychodzi jako GeoTIFF przez własne pobieranie
+aplikacji, więc nie trzyma okna.
 
 Jedno kliknięcie dodaje najwyżej 250 000 komórek siatek ASCII, bo okno czeka na całe dodanie.
 Większy przebieg zatrzymuje się przed pierwszym bajtem i podaje komórkę, która się mieści: obszar

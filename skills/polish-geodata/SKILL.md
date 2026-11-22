@@ -126,9 +126,11 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
   `gp.run {"tool": "plugin:polish-geodata/pobierz-model", "params": {"model": "surface-nmpt", "obszar": "Area to download", "rozdzielczosc": 5}}`.
 - `rozdzielczosc` is the cell in metres (1 or 5); `look` is `colours`, `classes` or `shading`;
   `terrain` is on by default; `exaggeration` runs 0 to 20. A parameter wins over the panel.
-- `dem-evr` and `dem-nmpt` stop above 250 000 cells before the first byte: the add holds the window.
-  The answer names the cell that fits ("Set Cell to 21 m or more") or the KRON86 terrain. `dem` has no
-  such limit, because the app downloads its GeoTIFF in the background.
+- `dem-evr` and `dem-nmpt` never fetch: a command has no progress and no Cancel, so the window waits
+  for the whole download. A grid that is not stored answers with `pobierz-model`'s name; that tool
+  fetches it in the background, and the button then adds it. A stored grid above 250 000 cells stops
+  too, and names the cell that fits ("Set Cell to 21 m or more"). `dem` has no such limit, because
+  the app downloads its GeoTIFF in the background.
 - The address carries `RESX`/`RESY` only: this WCS reads `WIDTH`/`HEIGHT` as pixel counts, so the box
   in metres would override the cell and answer a 1 m grid at the coarse name.
 - A model becomes the 3D scene's ground with `map.terrain`, and the message names the height range.

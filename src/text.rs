@@ -2329,6 +2329,28 @@ pub fn nmt_too_many_cells(
     }
 }
 
+/// A model grid that is not stored yet: the background tool fetches it, a command cannot.
+pub fn nmt_grid_needs_tool(lang: Lang, name: &str, area: &str, megabytes: f64) -> String {
+    let size = if megabytes >= 1.0 {
+        size(lang, megabytes)
+    } else {
+        pick!(lang, "under 1 MB".to_string(), "poniżej 1 MB".to_string())
+    };
+    pick!(
+        lang,
+        format!(
+            "The {name} grid for {area} is not stored yet: press Download a grid model in the \
+             Elevation group with the same area and cell, and {size} arrives in the background, \
+             with progress and Cancel. This button then adds it at once."
+        ),
+        format!(
+            "Siatki {name} dla obszaru {area} nie ma jeszcze w cache: naciśnij Pobierz model \
+             siatkowy w grupie Wysokości dla tego samego obszaru i komórki, a {size} przyjdzie \
+             w tle, z postępem i Anuluj. Ten przycisk doda ją wtedy od razu."
+        )
+    )
+}
+
 /// A count in the reader's grouping: a comma every three digits in English, a space in Polish.
 fn grouped(lang: Lang, value: f64) -> String {
     let whole = format!("{:.0}", value);

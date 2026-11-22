@@ -461,7 +461,7 @@
       "id": "dem-evr",
       "label": "Terrain\nEVRF2007",
       "icon": "relief",
-      "help": "The terrain model in PL-EVRF2007-NH. GUGiK serves it as an ASCII grid, so one click covers less ground than the GeoTIFF.",
+      "help": "Adds the PL-EVRF2007-NH terrain from the stored grid, shaded. Download a grid model fetches a new area in the background; this button then adds it at once.",
       "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
       "form": [
         {
@@ -509,7 +509,7 @@
       "id": "dem-nmpt",
       "label": "Surface\nNMPT",
       "icon": "relief",
-      "help": "The surface model, buildings and trees kept, in PL-KRON86-NH. An ASCII grid.",
+      "help": "Adds the NMPT surface from the stored grid, shaded. Download a grid model fetches a new area in the background; this button then adds it at once.",
       "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
       "form": [
         {
@@ -564,14 +564,14 @@
       "id": "dem-panel-evr",
       "label": "Terrain EVRF2007\n(panel)",
       "icon": "relief",
-      "help": "The panel's Add terrain EVRF2007 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.",
+      "help": "The panel's Add terrain EVRF2007 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog. A grid that is not stored names Download a grid model.",
       "params": "{}"
     },
     {
       "id": "dem-panel-nmpt",
       "label": "Surface NMPT\n(panel)",
       "icon": "relief",
-      "help": "The panel's Add surface NMPT button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.",
+      "help": "The panel's Add surface NMPT button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog. A grid that is not stored names Download a grid model.",
       "params": "{}"
     },
     {
@@ -1828,12 +1828,12 @@
       "The GUGiK feature type to download.": "Typ obiektów GUGiK do pobrania.",
       "The answers are kept for 7 days, so a repeat download costs nothing. Tick this to fetch fresh data next time.": "Odpowiedzi są trzymane 7 dni, więc powtórne pobranie nic nie kosztuje. Zaznacz, aby następnym razem pobrać świeże dane.",
       "The layer whose extent is downloaded. Make one with Area from view, or point at a layer of your own; a selection on it narrows the download.": "Warstwa, której zasięg jest pobierany. Naciśnij przycisk Obszar z widoku, aby ją utworzyć, albo wskaż własną warstwę; zaznaczenie na niej zawęża pobieranie.",
-      "The panel's Add surface NMPT button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj pokrycie NMPT w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
-      "The panel's Add terrain EVRF2007 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj teren EVRF2007 w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
+      "The panel's Add surface NMPT button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog. A grid that is not stored names Download a grid model.": "Uruchamia to przycisk Dodaj pokrycie NMPT w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego. Siatka, której nie ma w cache, wskazuje Pobierz model siatkowy.",
+      "The panel's Add terrain EVRF2007 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog. A grid that is not stored names Download a grid model.": "Uruchamia to przycisk Dodaj teren EVRF2007 w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego. Siatka, której nie ma w cache, wskazuje Pobierz model siatkowy.",
       "The panel's Add terrain KRON86 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj teren KRON86 w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
       "The map view, the area to download, the catalogue and the stored answers, with the buttons that act on them.": "Widok mapy, obszar pobierania, katalog i zapisane odpowiedzi oraz przyciski, które na nich działają.",
-      "The surface model, buildings and trees kept, in PL-KRON86-NH. An ASCII grid.": "Model pokrycia, z budynkami i drzewami, w PL-KRON86-NH. Siatka ASCII.",
-      "The terrain model in PL-EVRF2007-NH. GUGiK serves it as an ASCII grid, so one click covers less ground than the GeoTIFF.": "Model wysokości w PL-EVRF2007-NH. GUGiK udostępnia go jako siatkę ASCII, więc jedno kliknięcie obejmuje mniejszy obszar niż GeoTIFF.",
+      "Adds the NMPT surface from the stored grid, shaded. Download a grid model fetches a new area in the background; this button then adds it at once.": "Dodaje pokrycie NMPT z zapisanej siatki, cieniowane. Pobierz model siatkowy ściąga nowy obszar w tle; ten przycisk dodaje je wtedy od razu.",
+      "Adds the PL-EVRF2007-NH terrain from the stored grid, shaded. Download a grid model fetches a new area in the background; this button then adds it at once.": "Dodaje teren PL-EVRF2007-NH z zapisanej siatki, cieniowany. Pobierz model siatkowy ściąga nowy obszar w tle; ten przycisk dodaje go wtedy od razu.",
       "Tools": "Narzędzia",
       "Topographic object database as an overlay (visible from city scale).": "Baza Danych Obiektów Topograficznych jako warstwa nakładkowa (widoczna od skali miasta).",
       "Updates the panel: the view, the area layer, the catalogue and the stored answers.": "Odświeża panel: widok, warstwę obszaru, katalog i zapisane odpowiedzi.",

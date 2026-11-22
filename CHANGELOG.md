@@ -21,9 +21,12 @@
   coordinate system, so the geometry stays in metres. Measured on 2026-11-22 with parcel
   `306401_1.0001.14/4`: the exported Shapefile reports `EPSG:2180`, and `statystyki` over it and a
   PL-1992 model answers mean, min and max with no conversion.
-- An EVRF2007 or NMPT run above 250 000 cells stops before the first byte and names the cell that
-  fits, or the KRON86 terrain. Measured on 2026-11-22: the dialog at 5 m over 14.9 by 7.0 km
-  (4 172 850 cells) held the window past two minutes, and the host stopped the run.
+- An EVRF2007 or NMPT command no longer fetches a grid: a command has no progress and no Cancel, so
+  the window waits for the whole fetch. A grid that is not stored answers with Download a grid
+  model's name; that tool fetches it in the background, and the button then adds it. Measured on
+  2026-11-22: a 2.7 MB fetch at 10 m held the window for about a minute, and 4 172 850 cells (a 14.9
+  by 7.0 km box at 5 m) held it past two minutes until the host stopped the run.
+- A stored grid above 250 000 cells stops too, and names the cell that fits, or the KRON86 terrain.
 
 ### RustGIS 0.7.0
 
