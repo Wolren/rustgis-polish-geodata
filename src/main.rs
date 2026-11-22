@@ -33,6 +33,7 @@ mod prefs;
 mod save;
 mod services;
 mod sheets;
+mod stats;
 mod text;
 mod tile;
 mod tm;
@@ -109,9 +110,8 @@ fn run(
     }
     let mut answer = match id {
         "obszar-rysuj" => obszar::draw(host, lang),
-        "obszar-ramka" => obszar::from_pick(host, request, lang),
+        "obszar-json" => obszar::from_box(host, request, lang),
         "obszar-widok" => obszar::rectangle_from_view(host, lang),
-        "obszar-json" => obszar::from_json(host, request, lang),
         "obszar-dodaj" => obszar::add_named(host, request, lang),
         "obszar-drzewo" => obszar::from_unit_tree(host, request, lang),
         "obszar-jednostka" => prg::area(host, params, lang),
@@ -152,6 +152,7 @@ fn run(
         "dem-panel-nmpt" => nmt::add_from_panel(host, lang, request, nmt::Kind::SurfaceKron),
         "dem-style" => nmt::style(host, lang, request),
         "dem-terrain-off" => nmt::terrain_off(host, lang),
+        "statystyki" => stats::run(host, params, lang),
         "zoom-polska" => zoom_poland(host, lang),
         "wyczysc-cache" => clear_cache(host, lang),
         "przytnij" => clip::cut(host, request, lang),
@@ -178,13 +179,13 @@ fn redraws_panel(id: &str) -> bool {
             | "obszar-json"
             | "obszar-jednostka"
             | "obszar-rysuj"
-            | "obszar-ramka"
             | "obszar-anuluj"
             | "obszar-wycysc"
             | "parcel"
             | "adres-odwrotnie"
             | "wyczysc-cache"
             | "dem-style"
+            | "statystyki"
             | "mapa"
             | "przytnij"
             | "ustawienia"

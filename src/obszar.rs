@@ -145,26 +145,42 @@ pub fn abort(host: &mut Host, lang: Lang) -> Result<Value, String> {
 /// The panel widget the box arrives in: `plugin.json` names it `ramka`, and its command is ours.
 pub const PICK_ID: &str = "ramka";
 
-/// Fills the area layer with the box the panel's pick took on the map.
-pub fn from_pick(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
-    let place = request
+/// Fills the area layer with the box the panel's pick took, or with one a script named.
+///
+/// A script's `bbox` or `geojson` wins over the panel's last pick, so a batch run never reuses a
+/// box an earlier drag left in the pane. `bbox` takes `[west, south, east, north]` in lon and lat;
+/// `geojson` takes any Feature, Feature Collection or geometry and uses its bounds.
+pub fn from_box(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
+    let params = request.get("params").cloned().unwrap_or(Value::Null);
+    let picked = request
         .get("panel")
         .and_then(|panel| panel.get("values"))
-        .and_then(|values| values.get(PICK_ID));
-    let Some(place) = place.filter(|value| !value.is_null()) else {
-        return Err(text::area_needs_pick(lang));
+        .and_then(|values| values.get(PICK_ID))
+        .filter(|value| !value.is_null());
+    let (box_lon, from_pick) = match (read_box(&params), picked) {
+        (Some(box_lon), _) => (box_lon, false),
+        (None, Some(place)) => (pick_box(place).ok_or_else(|| text::area_pick_crosses(lang))?, true),
+        (None, None) => return Err(text::area_needs_box(lang)),
     };
-    let box_lon = pick_box(place).ok_or_else(|| text::area_pick_crosses(lang))?;
     let name = area_layer(host, lang)?;
     let replaced = present(host, &name)?.unwrap_or(0) > 0;
     refill(host, &name, &ring(box_lon), lang)?;
     host.call("layer.select", json!({ "layer": name }))?;
-    host.call("tool.set", json!({ "tool": "explore" }))?;
+    // A box dragged on the map leaves the drawing tool on: the pick is done, so put it away.
+    if from_pick {
+        host.call("tool.set", json!({ "tool": "explore" }))?;
+    }
     Mode::View.remember();
     if replaced {
         host.notify(&text::area_replaced(lang, &name));
     }
-    host.notify(&text::area_from_pick(lang, &name, size_km(box_lon)));
+    let size = size_km(box_lon);
+    let said = if from_pick {
+        text::area_from_pick(lang, &name, size)
+    } else {
+        text::area_from_box(lang, &name, size)
+    };
+    host.notify(&said);
     Ok(json!({ "layer": name, "mode": Mode::View.key(), "box": box_lon }))
 }
 
@@ -174,25 +190,6 @@ fn pick_box(place: &Value) -> Option<[f64; 4]> {
     let numbers: Vec<f64> = values.iter().filter_map(Value::as_f64).collect();
     let box_lon = [*numbers.first()?, *numbers.get(1)?, *numbers.get(2)?, *numbers.get(3)?];
     (box_lon[2] > box_lon[0] && box_lon[3] > box_lon[1]).then_some(box_lon)
-}
-
-/// Fills the area layer from a box or a polygon a script hands in, with no drawing at all.
-///
-/// `bbox` takes `[west, south, east, north]` in lon and lat; `geojson` takes any Feature, Feature
-/// Collection or geometry and uses its bounds, which is what a WFS filter needs.
-pub fn from_json(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
-    let params = request.get("params").cloned().unwrap_or(Value::Null);
-    let box_lon = read_box(&params).ok_or_else(|| text::area_needs_box(lang))?;
-    let name = area_layer(host, lang)?;
-    let replaced = present(host, &name)?.unwrap_or(0) > 0;
-    refill(host, &name, &ring(box_lon), lang)?;
-    host.call("layer.select", json!({ "layer": name }))?;
-    Mode::View.remember();
-    if replaced {
-        host.notify(&text::area_replaced(lang, &name));
-    }
-    host.notify(&text::area_from_box(lang, &name, size_km(box_lon)));
-    Ok(json!({ "layer": name, "mode": Mode::View.key(), "box": box_lon }))
 }
 
 /// Sets the area from the unit chosen in the panel's tree, by its TERYT code.

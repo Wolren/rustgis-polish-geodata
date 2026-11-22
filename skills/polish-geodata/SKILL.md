@@ -23,7 +23,7 @@ Every download takes an area layer, a polygon layer on the map. The layer is "Ar
 | Command | What it sets |
 | --- | --- |
 | `obszar-widok` | the current view, as it is |
-| `obszar-json` | `{"bbox": [west, south, east, north]}` or `{"geojson": <Feature>}` |
+| `obszar-json` | the box the panel's Area from a box pick took: `{"panel": {"ramka": {"bbox": [west, south, east, north]}}}`, or one drag on the map; or `{"bbox": [west, south, east, north]}`, or `{"geojson": <Feature>}` |
 | `obszar-jednostka` | `{"nazwa": "Poznań", "poziom": "gmina"}`; levels are `gmina`, `powiat`, `wojewodztwo`, `obreb`, `miasto` |
 | `obszar-jednostka` + `przytnij` | the same, and a named layer is cut to that unit in the same run |
 | `obszar-drzewo` | `{"unit": "1416"}`, a TERYT code from the panel's tree: 2 digits a voivodeship, 4 a powiat, 7 a gmina |
@@ -32,7 +32,6 @@ Every download takes an area layer, a polygon layer on the map. The layer is "Ar
 | `granice` | `{"poziom": "gminy", "zakres": "1416", "filtr": "ostr"}`: one level of state boundaries for the country or a TERYT code, names filtered accents aside |
 | `pobierz-typ` | `{"dane": "Punkty adresowe", "unit": "1464011"}`, one call: the unit sets the area, the dataset downloads and the layer comes cut to the unit |
 | `obszar-rysuj` | arms the polygon tool; a drawn shape lands in the area |
-| `obszar-ramka` | the box the panel's Area from a box pick took: `{"panel": {"ramka": {"bbox": [west, south, east, north]}}}`; one drag on the map sets the area |
 | `obszar-anuluj` | drops a pending drawing |
 | `obszar-wyczysc` | removes the area layer |
 | `obszar-dodaj` | copies the current area to Area 1, Area 2, or takes `{"nazwa": "Gmina A", "bbox": [w, s, e, n]}`; no ribbon button |
@@ -130,6 +129,10 @@ that touch the area, so **Clip to layer** (`przytnij`) is what cuts them to the 
 - The address carries `RESX`/`RESY` only: this WCS reads `WIDTH`/`HEIGHT` as pixel counts, so the box
   in metres would override the cell and answer a 1 m grid at the coarse name.
 - A model becomes the 3D scene's ground with `map.terrain`, and the message names the height range.
+- `statystyki` puts a raster under a polygon layer: `{"polygons": "Działki", "raster": "Teren KRON86",
+  "stats": "mean,min,max"}`. `stats` takes `mean`, `min`, `max`, `sum`, `count`, `stddev`, a comma list
+  of them, or `all`. The engine computes in each layer's own coordinate system, so PL-1992 metres stay
+  metres. The answer names the new layer (`<zones>_ZonalStats`) and the statistics it holds.
 - `dem-terrain-off` takes the model off the ground again.
 - `dem-style {"layer": "…", "look": "classes"}` restyles a model already on the map.
 - A click that names no option asks first with the area and the size; a run with parameters goes at

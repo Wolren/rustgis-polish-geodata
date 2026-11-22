@@ -14,9 +14,9 @@ downloaded as editable layers.
 | Service register | 3 296 proved addresses, 1 742 WMS from 570 institutions and 1 554 WFS, with an update tool |
 | Area | from the view, a box, a GeoJSON shape, or a gmina, powiat, voivodeship, obręb or city |
 | Clip | any layer to a boundary, in the panel or in the same run with `przytnij` |
-| Elevation | three 1 m models, three looks, 3D terrain with a vertical scale |
+| Elevation | three 1 m models, three looks, 3D terrain with a vertical scale, zonal statistics of a model |
 | Lookups | parcel by identifier or point, address and reverse address, height, obręb lists, CSV runs |
-| Agent ready | 255 commands, 16 tools, every command declaring its arguments, a skill for the assistant |
+| Agent ready | 256 commands, 16 tools, every command declaring its arguments, a skill for the assistant |
 
 ![The Polish Geodata tab](assets/ribbon-pl.png)
 
@@ -81,7 +81,7 @@ RustGIS 0.5.0 or newer.
 | **WMS overlays** | eleven menus: GUGiK (76 through three menus), historical maps (11), PIG geology (11), institutions and heritage (17), Wody Polskie (32), Cartomatic (45 through two menus), Register (6), County data (BDOT500, GESUT) |
 | **WCS (coverage)** | eight coverages through two menus: three orthophoto series, five terrain and surface models |
 | **Downloads** | seven WFS tools, four package tools, protected areas (GDOŚ), the county EGiB, any register WFS |
-| **Elevation** | three elevation models, a look switch, 3D terrain and its switch off |
+| **Elevation** | three elevation models, a look switch, 3D terrain and its switch off, statistics over zones |
 | **Lookups** | parcel, address, height, find a service, update the register, obręby, the view's register |
 
 One rule holds the tab together: **a command shows something at once, a tool downloads in the
@@ -104,7 +104,7 @@ set it from a script:
 | **Remove area** | starts from an empty layer |
 | **Area from a box** (panel) | drags a box on the map, and the box becomes the area |
 
-The panel's pick asks RustGIS 0.7.0 for a place on the map, so the plugin never reads a graphics
+The panel's pick asks RustGIS 0.8.0 for a place on the map, so the plugin never reads a graphics
 layer. One drag writes the degrees into the area layer as they are, and nothing waits for the next
 command to collect them.
 
@@ -114,8 +114,7 @@ node sets the area from PRG, and a script passes `przytnij` to cut a layer in th
 
 | Command | What it takes |
 | --- | --- |
-| `obszar-ramka` | the box the panel's pick took: `{"panel": {"ramka": {"bbox": [west, south, east, north]}}}`, or a drag on the map |
-| `obszar-json` | `{"bbox": [west, south, east, north]}` or `{"geojson": <Feature>}` |
+| `obszar-json` | a drag on the map through the panel's pick (`{"panel": {"ramka": {"bbox": [west, south, east, north]}}}`), or `{"bbox": [west, south, east, north]}`, or `{"geojson": <Feature>}` |
 | `obszar-jednostka` | `{"nazwa": "Poznań", "poziom": "gmina"}` and optional `przytnij` |
 | `obreby` | `{"teryt": "306401_1"}`, the obręby a unit publishes |
 | `obszar-drzewo` | `{"unit": "1416"}`: the code the panel's tree gives, for a script |
@@ -240,10 +239,22 @@ is set by `exaggeration` from 0 to 20. The look is `colours`, `classes` or `shad
 off** takes the model off the ground again.
 
 Each model command declares a dialog form, so a ribbon click opens Area, Cell size, Look, 3D terrain
-and Terrain scale, and RustGIS 0.7.0 fills them from the form. The panel's three Add buttons run
+and Terrain scale, and RustGIS 0.8.0 fills them from the form. The panel's three Add buttons run
 `dem-panel`, `dem-panel-evr` and `dem-panel-nmpt` instead: those declare no form, so one click adds
 the model with the look, terrain and scale the pane shows. The pane's **Model look** is a dropdown
 of the three looks.
+
+### Statistics over zones
+
+`statystyki` puts the model's numbers under a polygon layer: mean, minimum, maximum, sum, count or
+the standard deviation of every zone, one column per statistic. The dialog picks the zones, the
+raster and the statistic; a script passes `{"polygons": "Działki", "raster": "Teren KRON86",
+"stats": "mean,min,max"}`.
+
+The engine reads both layers in their own coordinate systems, so a PL-1992 parcel layer and a
+PL-1992 model rise in metres with no conversion in the plugin. A county of parcels answers in one
+run. The layer arrives as `<zones>_ZonalStats` with the model's name under each column, such as
+`grid_mean`.
 
 A click that names no option counts cells, MB and seconds and downloads nothing; the second press,
 within 120 s, downloads. A dialog's Run and a panel button name the settings, so only a grid above
@@ -379,7 +390,7 @@ commands, the limits and the download tools while the plugin is on.
 | `packaging/` | the packager in Rust, which writes `.rgplugin` |
 | `plugin.json` | generated from `data/` and `tools/manifest.base.json` |
 
-`plugin.json` carries 255 commands, 16 tools and 307 Polish translations. It is generated, so change
+`plugin.json` carries 256 commands, 16 tools and 326 Polish translations. It is generated, so change
 `tools/manifest.base.json`.
 
 ```powershell

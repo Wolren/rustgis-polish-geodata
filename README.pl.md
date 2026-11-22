@@ -30,7 +30,7 @@ Pythona ani GDAL-a. Wymaga RustGIS 0.5.0 lub nowszego.
 | **WMS (podgląd)** | GUGiK (76), mapy historyczne (11), geologia PIG (11), NID (4), BDL (4), pozostałe instytucje (w tym IMGW 4 i GUS 2), **Więcej map** (Wody Polskie 30, Cartomatic 45), **Rejestr** (6), **Dane powiatowe** (BDOT500, GESUT) |
 | **WCS (pokrycia)** | osiem pokryć w dwóch menu: trzy serie ortofoto, pięć modeli terenu i pokrycia |
 | **Pobieranie** | siedem narzędzi WFS, cztery narzędzia paczek, ochrona przyrody (GDOŚ) |
-| **Wysokości** | trzy modele wysokości, styl, teren 3D i jego wyłączenie |
+| **Wysokości** | trzy modele wysokości, styl, teren 3D, jego wyłączenie i statystyki stref |
 | **Wyszukiwanie** | działka, adres, wysokość, znajdź usługę, aktualizacja rejestru |
 
 ![Zakładka Polish Geodata](assets/ribbon-pl.png)
@@ -55,15 +55,16 @@ Narzędzie pobierania wymaga warstwy obszaru. Cztery przyciski i jedno wskazanie
 | **Usuń obszar** | zaczyna od pustej warstwy |
 | **Obszar ramką** (panel) | przeciąga ramkę na mapie, a ramka staje się obszarem |
 
-Ramka w panelu prosi RustGIS 0.7.0 o miejsce na mapie, więc wtyczka nie czyta już warstwy grafiki.
+Ramka w panelu prosi RustGIS 0.8.0 o miejsce na mapie, więc wtyczka nie czyta już warstwy grafiki.
 Jedno przeciągnięcie zapisuje stopnie w warstwie obszaru od razu, bez czekania na następne polecenie.
 
 Wtyczka nie zgaduje obszaru z aktywnej warstwy. Narysowany poligon staje się prostokątem dla modelu
 wysokości, a komunikat podaje, którym. Przycinanie w panelu idzie po warstwie obszaru albo po
 dowolnej warstwie poligonowej wybranej w drzewie.
 
-Skrypt ustawia obszar bez rysowania: `obszar-json` bierze `{"bbox": [zachód, południe, wschód,
-północ]}` albo `{"geojson": <Feature>}` i używa jego zasięgu.
+Skrypt ustawia obszar bez rysowania: `obszar-json` bierze ramkę z panelu (`{"panel": {"ramka":
+{"bbox": [zachód, południe, wschód, północ]}}}`), `{"bbox": [zachód, południe, wschód, północ]}` albo
+`{"geojson": <Feature>}` i używa jego zasięgu.
 
 `obszar-jednostka` bierze gminę, powiat, województwo, obręb albo miasto po nazwie, z PRG. Parametr
 `przytnij` tnie wskazaną warstwę do tej jednostki w tym samym przebiegu, więc jedno wywołanie daje
@@ -127,7 +128,7 @@ i `dem-panel-nmpt`: te polecenia nie mają formularza, więc jedno kliknięcie d
 panelu. **Teren 3D wyłącz** zdejmuje model z podłoża sceny.
 
 Trzy polecenia modelu z wstęgi (`dem`, `dem-evr`, `dem-nmpt`) deklarują formularz, który RustGIS
-0.7.0 otwiera na kliknięcie: Obszar, Rozmiar komórki, Wygląd, Teren 3D i Skalę terenu. Uruchom
+0.8.0 otwiera na kliknięcie: Obszar, Rozmiar komórki, Wygląd, Teren 3D i Skalę terenu. Uruchom
 z formularza niesie ustawienia, więc pyta tylko powyżej progu. Kliknięcie, które nie niesie żadnej
 opcji, najpierw waży przebieg i nic nie pobiera.
 
@@ -139,6 +140,17 @@ Duża siatka trwa minuty, a polecenie trzyma okno do odpowiedzi. **Pobierz model
 Wysokości pobiera siatkę w tle, z postępem i Anuluj, i zapisuje ją w cache pod nazwą, której szuka
 przycisk modelu; przycisk doda ją wtedy od razu. Dotyczy to tylko terenu EVRF2007 i pokrycia NMPT:
 teren KRON86 przychodzi jako GeoTIFF przez własne pobieranie aplikacji, więc nie trzyma okna.
+
+### Statystyki stref
+
+`statystyki` kładzie liczby modelu pod warstwą poligonową: średnią, minimum, maksimum, sumę, liczbę
+albo odchylenie standardowe każdej strefy, po jednej kolumnie na statystykę. Formularz wybiera
+strefy, raster i statystykę; skrypt podaje `{"polygons": "Działki", "raster": "Teren KRON86",
+"stats": "mean,min,max"}`.
+
+Silnik czyta obie warstwy w ich własnych układach, więc działki w PL-1992 i model w PL-1992 liczą się
+w metrach, bez przeliczania we wtyczce. Powiat działek odpowiada w jednym przebiegu. Warstwa wraca
+jako `<strefy>_ZonalStats`, a kolumny noszą nazwę modelu, np. `grid_mean`.
 
 ## Pokrycia (WCS)
 
@@ -259,7 +271,7 @@ narzędzia pobierania, dopóki wtyczka jest włączona.
 | `packaging/` | pakowacz w Rust, który robi `.rgplugin` |
 | `plugin.json` | generowany z `data/` i `tools/manifest.base.json` |
 
-`plugin.json` niesie 255 poleceń, 16 narzędzi i 307 polskich tłumaczeń. Jest generowany, więc
+`plugin.json` niesie 256 poleceń, 16 narzędzi i 326 polskich tłumaczeń. Jest generowany, więc
 zmieniaj `tools/manifest.base.json`.
 
 ```powershell

@@ -24,6 +24,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURES = os.path.join(ROOT, "tools", "fixtures")
 AREA = os.path.join(FIXTURES, "area.geojson")
 PARCELS = os.path.join(FIXTURES, "parcels.geojson")
+# A 0.001° grid over the parcels, so `statystyki` has a raster to read.
+TERRAIN = os.path.join(FIXTURES, "terrain.asc")
 
 # The commands that cannot run without an argument, and the argument that proves them.
 PARAMS = {
@@ -48,7 +50,10 @@ PARAMS = {
     "dem-panel-evr": {"area": "area"},
     "dem-panel-nmpt": {"area": "area"},
     # The panel's pick is what sets the area, so the degrees stand in for the drag.
-    "obszar-ramka": {"panel": {"ramka": {"bbox": [16.9, 52.4, 17.0, 52.5]}}},
+    "obszar-json": {"panel": {"ramka": {"bbox": [16.9, 52.4, 17.0, 52.5]}}},
+    "obszar-jednostka": {"nazwa": "Warszawa", "poziom": "gmina"},
+    # The raster fixture covers the parcels, so every zone lands on data.
+    "statystyki": {"polygons": "parcels", "raster": "terrain", "stats": "mean,min,max"},
 }
 # What a command needs on the map before it runs: a street-level view for the county WFS.
 SETUP = {
@@ -149,7 +154,7 @@ def main():
     manifest = json.load(io.open(os.path.join(ROOT, "plugin.json"), encoding="utf-8"))
     commands = [command["id"] for command in manifest["commands"]]
 
-    session = Session([AREA, PARCELS])
+    session = Session([AREA, PARCELS, TERRAIN])
 
     failed, skipped, ran = [], [], 0
     for command in commands:

@@ -1,6 +1,6 @@
 # Roadmap
 
-_Stan na 2026-11-16, wtyczka 0.2.1, RustGIS 0.7.0._
+_Stan na 2026-11-22, wtyczka 0.2.1, RustGIS 0.8.0._
 
 Cel: jedna wtyczka do RustGIS, która kondensuje polskie dane, dzieli je najpierw według instytucji,
 potem według tematu, i którą całą da się sterować przez MCP albo przez panel.
@@ -9,10 +9,14 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 
 ### Zakładka i zasada
 
-- 255 poleceń i 16 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
-  usługi i zbiory dla agenta. Wtyczka wymaga RustGIS 0.7.0, bo używa wskazania miejsca na mapie,
-  listy rozwijanej w panelu i okien parametrów poleceń.
+- 256 poleceń i 16 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
+  usługi i zbiory dla agenta. Wtyczka wymaga RustGIS 0.8.0, bo używa wskazania miejsca na mapie,
+  listy rozwijanej w panelu, okien parametrów poleceń i statystyk stref w układzie warstwy.
 - Jedna zasada trzyma wstęgę: polecenie pokazuje coś od razu, narzędzie pobiera w tle z postępem.
+- `statystyki` liczy raster pod warstwą poligonową (średnia, minimum, maksimum, suma, liczba,
+  odchylenie) w układzie obu warstw, więc działki i model w PL-1992 zostają w metrach. Obszar z ramki
+  i z prostokąta to jedno polecenie `obszar-json`: panel wskazuje ramkę, skrypt podaje `bbox` albo
+  `geojson`.
 
 ### Usługi i dane
 

@@ -1102,17 +1102,6 @@ pub fn area_replaced(lang: Lang, name: &str) -> String {
     )
 }
 
-/// The area command ran with no box picked, so it names the button that makes one.
-pub fn area_needs_pick(lang: Lang) -> String {
-    pick!(
-        lang,
-        "Pick the area first: press Area from a box in the panel, then drag the box on the map."
-            .to_string(),
-        "Najpierw wskaż obszar: naciśnij Obszar ramką w panelu, a potem przeciągnij ramkę na mapie."
-            .to_string()
-    )
-}
-
 /// The box the pick gave covers no ground, or wraps the antimeridian.
 pub fn area_pick_crosses(lang: Lang) -> String {
     pick!(
@@ -1354,12 +1343,12 @@ pub fn register_left(lang: Lang, left: usize) -> String {
     )
 }
 
-/// A script named no usable box, so the area command says what it wants.
+/// No box was given: neither dragged with the panel's pick, nor named in the request.
 pub fn area_needs_box(lang: Lang) -> String {
     pick!(
         lang,
-        "give a box: {\"bbox\": [west, south, east, north]} in lon and lat, or a GeoJSON shape in \"geojson\"",
-        "podaj prostokąt: {\"bbox\": [zachód, południe, wschód, północ]} w lon i lat, albo kształt GeoJSON w \"geojson\""
+        "drag the box with Area from a box in the panel, or give one: {\"bbox\": [west, south, east, north]} in lon and lat, or a GeoJSON shape in \"geojson\"",
+        "przeciągnij ramkę przyciskiem Obszar ramką w panelu albo podaj prostokąt: {\"bbox\": [zachód, południe, wschód, północ]} w lon i lat, albo kształt GeoJSON w \"geojson\""
     )
     .to_string()
 }
@@ -2499,6 +2488,44 @@ pub fn uldk_needs_id(lang: Lang) -> String {
         "podaj działkę jako {\"id\": \"306401_1.0001.14/4\"} albo przez \"teryt\" i \"numer\" (z \"obreb\", \"arkusz\")",
     )
     .to_string()
+}
+
+/// The statistics command ran without a raster.
+pub fn stats_needs_raster(lang: Lang) -> String {
+    pick!(
+        lang,
+        "pick a raster layer: the terrain model, a surface model, a coverage, or pass \"raster\"",
+        "wskaż warstwę rastrową: model terenu, model powierzchni, pokrycie, albo podaj \"raster\""
+    )
+    .to_string()
+}
+
+/// The statistics command ran without a polygon layer.
+pub fn stats_needs_zones(lang: Lang) -> String {
+    pick!(
+        lang,
+        "pick a polygon layer: parcels, boundaries, a selection, or pass \"polygons\"",
+        "wskaż warstwę poligonową: działki, granice, zaznaczenie, albo podaj \"polygons\""
+    )
+    .to_string()
+}
+
+/// A statistic the engine does not compute.
+pub fn stats_unknown(lang: Lang, word: &str) -> String {
+    pick!(
+        lang,
+        format!("unknown statistic \"{word}\": pass mean, min, max, sum, count, stddev, or all"),
+        format!("nieznana statystyka „{word}”: podaj mean, min, max, sum, count, stddev albo all")
+    )
+}
+
+/// The zones the run added, and the statistics it computed.
+pub fn stats_done(lang: Lang, layer: &str, stats: &str) -> String {
+    pick!(
+        lang,
+        format!("Zonal statistics added as {layer}: {stats}."),
+        format!("Dodano statystyki stref jako {layer}: {stats}.")
+    )
 }
 
 #[cfg(test)]

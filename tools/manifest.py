@@ -36,7 +36,7 @@ OUT = os.path.join(ROOT, "plugin.json")
 # The host's limits (docs/plugins.md, "plugin.json").
 MAX_COMMANDS = 256
 MAX_TOOLS = 64
-MAX_TOOL_PARAMS = 32
+MAX_TOOL_PARAMS = 64
 MAX_GROUPS = 8
 MAX_GROUP_ITEMS = {"large": 16, "small": 48}
 MAX_MENU_ITEMS = 32

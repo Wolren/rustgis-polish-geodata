@@ -18,7 +18,7 @@
         "bin/polish-geodata-linux"
       ]
     },
-    "minRustgisVersion": "0.7.0",
+    "minRustgisVersion": "0.8.0",
     "permissions": [
       "edit",
       "files",
@@ -152,18 +152,11 @@
       "params": "{}"
     },
     {
-      "id": "obszar-ramka",
-      "label": "Area\nfrom box",
-      "icon": "g_rect",
-      "help": "The panel's Area from a box pick drags a box on the map and runs this command, so one drag sets the area. A download and the elevation model use it.",
-      "params": "{\"panel\": {\"ramka\": {\"bbox\": [west, south, east, north]}}} takes the degrees directly"
-    },
-    {
       "id": "obszar-json",
       "label": "Area from a\nbox",
       "icon": "g_rect",
-      "help": "Sets the area from a box or a GeoJSON shape a script hands in, so no drawing is needed.",
-      "params": "{\"bbox\": [16.85, 52.35, 16.95, 52.45]} or {\"geojson\": <Feature or FeatureCollection>}"
+      "help": "Sets the area from a box dragged with the panel's pick, or from a box or a GeoJSON shape a script hands in. A download and the elevation model use it.",
+      "params": "{\"bbox\": [16.85, 52.35, 16.95, 52.45]} or {\"geojson\": <Feature or FeatureCollection>}, or the panel's pick in \"panel.ramka\""
     },
     {
       "id": "obszar-dodaj",
@@ -580,6 +573,45 @@
       "icon": "relief",
       "help": "Turns the 3D terrain off, so the map is flat again after a model goes.",
       "params": "{}"
+    },
+    {
+      "id": "statystyki",
+      "label": "Zonal\nstatistics",
+      "icon": "calculate",
+      "help": "Statistics of a raster over the polygon layer below it: mean, min, max, sum, count or the spread. Adds the zones with one column per statistic.",
+      "params": "{\"raster\": \"raster layer name\", \"polygons\": \"polygon layer name\", \"stats\": \"all|mean|min|max|sum|count|stddev\"}",
+      "form": [
+        {
+          "name": "polygons",
+          "label": "Zones (layer)",
+          "kind": "polygonLayer",
+          "required": true,
+          "help": "The polygon layer the statistics describe: parcels, boundaries, a selection."
+        },
+        {
+          "name": "raster",
+          "label": "Raster (layer)",
+          "kind": "rasterLayer",
+          "required": true,
+          "help": "The raster the statistics read: the terrain model, a surface model, a coverage."
+        },
+        {
+          "name": "stats",
+          "label": "Statistic",
+          "kind": "choice",
+          "choices": [
+            "all",
+            "mean",
+            "min",
+            "max",
+            "sum",
+            "count",
+            "stddev"
+          ],
+          "default": "all",
+          "help": "All six statistics, or one of them."
+        }
+      ]
     },
     {
       "id": "obszar-drzewo",
@@ -1420,6 +1452,7 @@
           "dem-evr",
           "dem-nmpt",
           "dem-style",
+          "statystyki",
           "tool:pobierz-model"
         ]
       },
@@ -1469,7 +1502,7 @@
         "label": "Area from a box",
         "help": "Click, then drag a box on the map: the box becomes the area to download.",
         "shape": "box",
-        "command": "obszar-ramka"
+        "command": "obszar-json"
       },
       {
         "kind": "text",
@@ -1748,7 +1781,6 @@
       "Public offices, courts, schools, forests and other institutions.": "Urzędy, sądy, szkoły, nadleśnictwa i inne instytucje.",
       "Raster": "Rastry",
       "Reads the terrain model's height at the map centre, or at x/y given in PL-1992. PL-KRON86-NH, in metres above sea level.": "Odczytuje wysokość modelu terenu pod środkiem mapy albo w punkcie x/y w układzie PL-1992. PL-KRON86-NH, w metrach nad poziomem morza.",
-      "Area\nfrom box": "Obszar\nz ramki",
       "Area from a box": "Obszar ramką",
       "Area\nfrom view": "Obszar\nz widoku",
       "Refresh the panel": "Odśwież panel",
@@ -1770,7 +1802,6 @@
       "The panel's Add surface NMPT button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj pokrycie NMPT w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
       "The panel's Add terrain EVRF2007 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj teren EVRF2007 w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
       "The panel's Add terrain KRON86 button runs this, so the model takes the look, terrain and scale the pane shows, with no dialog.": "Uruchamia to przycisk Dodaj teren KRON86 w panelu, więc model bierze wygląd, teren i skalę z panelu, bez okna dialogowego.",
-      "The panel's Area from a box pick drags a box on the map and runs this command, so one drag sets the area. A download and the elevation model use it.": "Przycisk Obszar ramką w panelu przeciąga ramkę na mapie i uruchamia to polecenie, więc jedno przeciągnięcie ustawia obszar. Używa go pobieranie i model wysokości.",
       "The map view, the area to download, the catalogue and the stored answers, with the buttons that act on them.": "Widok mapy, obszar pobierania, katalog i zapisane odpowiedzi oraz przyciski, które na nich działają.",
       "The surface model, buildings and trees kept, in PL-KRON86-NH. An ASCII grid.": "Model pokrycia, z budynkami i drzewami, w PL-KRON86-NH. Siatka ASCII.",
       "The terrain model in PL-EVRF2007-NH. GUGiK serves it as an ASCII grid, so one click covers less ground than the GeoTIFF.": "Model wysokości w PL-EVRF2007-NH. GUGiK udostępnia go jako siatkę ASCII, więc jedno kliknięcie obejmuje mniejszy obszar niż GeoTIFF.",
@@ -1840,7 +1871,15 @@
       "EGiB:\nWrocław": "EGiB:\nWrocław",
       "EGiB:\nWarszawa": "EGiB:\nWarszawa",
       "Area from a\nbox": "Obszar z\nprostokąta",
-      "Sets the area from a box or a GeoJSON shape a script hands in, so no drawing is needed.": "Ustawia obszar z prostokąta albo kształtu GeoJSON podanego przez skrypt, więc rysowanie nie jest potrzebne.",
+      "Sets the area from a box dragged with the panel's pick, or from a box or a GeoJSON shape a script hands in. A download and the elevation model use it.": "Ustawia obszar z ramki przeciągniętej w panelu albo z prostokąta lub kształtu GeoJSON podanego przez skrypt. Używa go pobieranie i model wysokości.",
+      "Zonal\nstatistics": "Statystyki\nstref",
+      "Statistics of a raster over the polygon layer below it: mean, min, max, sum, count or the spread. Adds the zones with one column per statistic.": "Statystyki rastra dla warstwy poligonowej pod nim: średnia, minimum, maksimum, suma, liczba albo odchylenie. Dodaje strefy z kolumną na każdą statystykę.",
+      "Zones (layer)": "Strefy (warstwa)",
+      "The polygon layer the statistics describe: parcels, boundaries, a selection.": "Warstwa poligonowa, którą opisują statystyki: działki, granice, zaznaczenie.",
+      "Raster (layer)": "Raster (warstwa)",
+      "The raster the statistics read: the terrain model, a surface model, a coverage.": "Raster, z którego statystyki czytają: model terenu, model powierzchni, pokrycie.",
+      "Statistic": "Statystyka",
+      "All six statistics, or one of them.": "Wszystkie sześć statystyk albo jedna z nich.",
       "Wody\nlayers": "Wody:\nwarstwy",
       "Lists the layers of one Wody Polskie service: the id to pass as warstwa, and its title. Without usluga it lists the services with their layer counts.": "Wypisuje warstwy jednej usługi Wody Polskie: identyfikator do parametru warstwa i tytuł. Bez uslugi wypisuje usługi z liczbą warstw.",
       "Area from a\nunit": "Obszar z\njednostki",

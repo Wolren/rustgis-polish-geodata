@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### RustGIS 0.8.0
+
+- The plugin needs RustGIS 0.8.0 or newer, and `minRustgisVersion` says so.
+- **Zonal statistics** (`statystyki`): a raster's values under a polygon layer, one column per
+  statistic. The dialog picks the zones, the raster and the statistic; a script passes
+  `{"polygons": "Działki", "raster": "Teren KRON86", "stats": "mean,min,max"}`. The engine reads both
+  layers in their own coordinate systems, so PL-1992 metres stay metres.
+- One area command instead of two: `obszar-json` takes the panel's pick
+  (`{"panel": {"ramka": {"bbox": [...]}}}`) and a script's `bbox` or `geojson`. `obszar-ramka` goes,
+  and the panel's pick runs `obszar-json`. The freed slot carries `statystyki`, so the tab still has
+  256 commands.
+- The package's tool parameter limit follows the host: 64 instead of 32.
+
 ### RustGIS 0.7.0
 
 - The plugin needs RustGIS 0.7.0 or newer, and `minRustgisVersion` says so: it now uses picks,
