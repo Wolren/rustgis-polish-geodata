@@ -65,7 +65,7 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
     if confirmed {
         crate::cache::forget_confirm();
     }
-    let limit = crate::gate::limit(confirmed);
+    let limit = crate::gate::command_limit(confirmed);
     let download = collect(
         host,
         &service.url,
@@ -142,20 +142,9 @@ pub fn typed_for_unit(host: &mut Host, params: &Value, lang: Lang) -> Result<Val
 
     let mut notes = Vec::new();
     let mut report = |line: &str| notes.push(line.to_string());
-    // The size goes before the first byte: the second press within two minutes confirms it.
-    let limit = match wfs::estimate(layer, bbox, None, lang) {
-        Some(megabytes) => {
-            let pressed = crate::gate::second_press(
-                &format!("pobierz-typ:{code}:{label}"),
-                &layer.name,
-                megabytes,
-                lang,
-            )?;
-            // The second press confirmed the size, so the run may take the ceiling.
-            crate::gate::limit(pressed)
-        }
-        None => crate::gate::limit(false),
-    };
+    // The size is bounded by the command cap: the window waits for the run, so a bigger request
+    // would be cut by the host's two-minute stop with nothing on the map.
+    let limit = crate::gate::command_limit(false);
     let download = wfs::fetch(layer, bbox, None, None, &mut report, lang, limit)?;
     if download.features.is_empty() {
         return Err(text::typed_empty(lang, label, &unit));
@@ -357,7 +346,7 @@ pub fn from_register(host: &mut Host, params: &Value, lang: Lang) -> Result<Valu
     if confirmed {
         crate::cache::forget_confirm();
     }
-    let limit = crate::gate::limit(confirmed);
+    let limit = crate::gate::command_limit(confirmed);
     let download = collect(
         host,
         &service.url,

@@ -27,6 +27,11 @@
   2026-11-22: a 2.7 MB fetch at 10 m held the window for about a minute, and 4 172 850 cells (a 14.9
   by 7.0 km box at 5 m) held it past two minutes until the host stopped the run.
 - A stored grid above 250 000 cells stops too, and names the cell that fits, or the KRON86 terrain.
+- A command fetches at most 30 MB: the window waits for it, and the host stops a command at 120 s. A
+  bigger run belongs to a tool. A country run of gminy in `granice` answers with its tool's name
+  (measured 2026-11-22: 2 479 gminy, 59 s).
+- A WCS coverage's ASCII grid makes one attempt with a 30 second timeout instead of three at 110 s,
+  so a stalled service cannot hold the window for minutes.
 
 ### RustGIS 0.7.0
 

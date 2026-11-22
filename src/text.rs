@@ -338,6 +338,24 @@ pub fn confirm_press(lang: Lang, name: &str, megabytes: f64, mark: f64, wait: u6
     )
 }
 
+/// A country run of the finest level is a minute of window time: the tool fetches it in the background.
+pub fn levels_use_tool(lang: Lang, tool: &str) -> String {
+    pick!(
+        lang,
+        format!(
+            "A country run of gminy takes about a minute, and the window waits for it. Run the {tool} tool: it fetches the same set in the background, with progress and Cancel."
+        ),
+        format!(
+            "Krajowy przebieg gmin trwa około minuty, a okno na niego czeka. Uruchom narzędzie {tool}: pobiera ten sam zbiór w tle, z postępem i Anuluj."
+        )
+    )
+}
+
+/// The tool a boundary run names, in the reader's language.
+pub fn boundaries_tool(lang: Lang) -> &'static str {
+    pick!(lang, "Administrative boundaries", "Granice administracyjne")
+}
+
 /// A run stopped at the mark mid-download, because its estimate was short.
 pub fn download_too_big(lang: Lang, name: &str, megabytes: f64, mark: f64) -> String {
     pick!(

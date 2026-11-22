@@ -223,6 +223,11 @@ pub fn download(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang
     Err(last)
 }
 
+/// One attempt at a file a command fetches: the window waits, so a retry would double the wait.
+pub fn download_once(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang) -> Result<u64, String> {
+    stream(url, path, timeout_secs, lang)
+}
+
 fn stream(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang) -> Result<u64, String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)

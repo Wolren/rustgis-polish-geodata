@@ -104,19 +104,16 @@ pub fn levels(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, Str
         .map(str::trim)
         .filter(|value| !value.is_empty());
     let filter = register_filter(wanted_level.as_str(), (!whole_country).then_some(scope.as_str()), wanted_name);
+    // A country run of the finest level takes about a minute (measured 2026-11-22: 2 479 gminy,
+    // 59 s), and the window waits for it. The tool fetches the same set in the background.
+    if whole_country && wanted_level == "gminy" {
+        return Err(text::levels_use_tool(lang, text::boundaries_tool(lang)));
+    }
     // A command that names no level asks by a second press of the same button.
-    let limit = match wfs::estimate(layer, bbox, filter.as_deref(), lang) {
-        Some(megabytes) => {
-            let pressed = crate::gate::second_press(
-                &format!("granice:{wanted_level}:{scope}"),
-                &layer.name,
-                megabytes,
-                lang,
-            )?;
-            crate::gate::limit(pressed)
-        }
-        None => crate::gate::limit(false),
-    };
+    // No size estimate: its two requests can take longer than the download, and GUGiK often leaves
+    // them unanswered. The command cap bounds the run; the tool fetches the whole set in the
+    // background.
+    let limit = crate::gate::command_limit(false);
     host::progress_line(&text::levels_reading(lang, label));
     let mut report = |line: &str| host::progress_line(line);
     let download = match filter {

@@ -149,6 +149,12 @@ the layer then reads through that login. The plugin's own downloads reach only p
 | --- | --- |
 | Confirm mark | 300 MB by default, the panel slider sets 5 to 500 MB |
 | Hard ceiling | 256 MB, or the mark when that is higher, with the confirmation tick |
+| One command | 30 MB, because the window waits for it and the host stops it at 120 s |
+
+A command fetches at most 30 MB. A bigger run belongs to a tool, which fetches in the background with
+progress and Cancel: a country run of gminy in **Administrative boundaries** answers with its tool's
+name instead of holding the window for a minute (measured 2026-11-22: 2 479 gminy, 59 s). A tool keeps
+the full ceiling.
 
 A run estimated over the mark stops before its first page. The answer names the size, the mark and
 the form's **Allow large downloads** tick, and the rerun with the tick downloads. The estimate
