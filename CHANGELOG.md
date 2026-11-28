@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 - 2026-11-28
+
+### Changed
+
+- A tool run over the confirm mark answers with the size, the mark and the tick instead of
+  failing. A run that stops before its first byte is not an error, and the registry's smoke test
+  counts a refused tool as a failure.
+- The model download tool answers when the centre of the area is outside Poland, instead of
+  sizing a world box whose width saturated at 4 294 967 295 m (1.67e9 GB).
+- The model download tool holds the command's 250 000-cell ceiling and names the cell that fits.
+
 ## 0.3.0 - 2026-11-28
 
 ### RustGIS 0.8.0
