@@ -159,8 +159,7 @@ fn add_asking(
     } else {
         let file = grid_file(kind, x0, y0, width, height, cell);
         let Some(stored) = file.metadata().ok() else {
-            // The window waits for the whole fetch, so a grid that is not on disk goes through
-            // the background tool: a command has no progress and no Cancel of its own.
+            // A command waits for the whole fetch: an unstored grid goes through the background tool.
             return Err(text::nmt_grid_needs_tool(lang, &wanted, &source, megabytes));
         };
         megabytes = stored.len() as f64 / 1e6;
@@ -389,6 +388,14 @@ pub fn download(request: &Value, lang: Lang) -> Result<Value, String> {
         .cloned()
         .unwrap_or_default();
     let boxes = envelopes(&features).ok_or_else(|| text::area_no_geometry(lang, named))?;
+    // A world box has no GUGiK grid, and its metres saturate the width: stop before the estimate.
+    let centre = (
+        (boxes.lon[0] + boxes.lon[2]) / 2.0,
+        (boxes.lon[1] + boxes.lon[3]) / 2.0,
+    );
+    if !gk92::inside_poland(centre.0, centre.1) {
+        return Ok(json!({ "layers": [], "messages": [text::nmt_outside_poland(lang)] }));
+    }
     let cell = cell_of(request);
     let (x0, y0, width, height) = snap(boxes.metres);
     let wanted = text::nmt_layer_name(kind.surface(), kind.datum(), cell);
@@ -396,14 +403,37 @@ pub fn download(request: &Value, lang: Lang) -> Result<Value, String> {
     let confirm = params.get("confirm").and_then(Value::as_bool).unwrap_or(false);
     // A grid already on disk costs nothing, so it asks for no tick and fetches nothing.
     let cached = file.exists();
+    let grid_cells = f64::from(width) * f64::from(height) / f64::from(cell * cell);
     let megabytes = if cached {
         file.metadata().map(|meta| meta.len()).unwrap_or(0) as f64 / 1e6
     } else {
-        let cells = f64::from(width) * f64::from(height) / f64::from(cell * cell);
-        cells * kind.bytes_per_cell() / 1e6
+        grid_cells * kind.bytes_per_cell() / 1e6
     };
     if !cached {
-        crate::gate::check(&wanted, megabytes, confirm, lang)?;
+        let mark = crate::prefs::for_tool().ask_mb;
+        // A tool answers with the reason: the form's tick is how a run is raised.
+        if crate::gate::over(megabytes, mark, confirm) {
+            return Ok(json!({
+                "layers": [],
+                "messages": [text::confirm_needed(lang, &wanted, megabytes, mark as f64)],
+            }));
+        }
+        // The app reads the grid when the button adds it, so the command's ceiling holds here too.
+        if !kind.tiff() && grid_cells > MAX_ASCII_CELLS {
+            let needed = fitting_cell(width, height);
+            return Ok(json!({
+                "layers": [],
+                "messages": [text::nmt_too_many_cells(
+                    lang,
+                    grid_cells,
+                    (f64::from(width) / 1000.0, f64::from(height) / 1000.0),
+                    cell,
+                    needed,
+                    MAX_ASCII_CELLS,
+                    kind.datum(),
+                )],
+            }));
+        }
         crate::host::progress_line(&text::model_progress(lang, &wanted, megabytes));
         http::download(&url_at(kind, x0, y0, width, height, cell), &file, 110, lang)?;
         // The ASCII grid carries no CRS, so the sidecar places it for the command that adds it.
@@ -1040,6 +1070,46 @@ mod tests {
         assert!(tiff > 60.0 && tiff < 100.0, "{tiff}");
         let ascii = cells * ASCII_BYTES / 1e6;
         assert!(ascii > 300.0, "{ascii}");
+    }
+
+    #[test]
+    fn a_world_area_answers_that_gugik_has_nothing_there() {
+        // The registry smoke passes the sample's world layer: no grid there, and no error either.
+        let request = json!({
+            "params": { "model": "surface-nmpt", "obszar": "World" },
+            "layers": { "World": { "type": "FeatureCollection", "features": [{
+                "type": "Feature",
+                "properties": {},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[-180.0, -85.0], [180.0, -85.0], [180.0, 85.0], [-180.0, 85.0], [-180.0, -85.0]]]
+                }
+            }]}}
+        });
+        let answer = download(&request, Lang::En).expect("a guard, not an error");
+        assert_eq!(answer["layers"], json!([]));
+        let messages = answer["messages"].to_string();
+        assert!(messages.contains("outside Poland"), "{messages}");
+    }
+
+    #[test]
+    fn a_grid_over_the_cell_ceiling_names_the_cell_that_fits() {
+        // About 3 km by 1.4 km at 1 m: 3 million cells, over the 250 000 the app reads.
+        let request = json!({
+            "params": { "model": "surface-nmpt", "obszar": "Box" },
+            "layers": { "Box": { "type": "FeatureCollection", "features": [{
+                "type": "Feature",
+                "properties": {},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[20.99, 52.19], [21.01, 52.19], [21.01, 52.21], [20.99, 52.21], [20.99, 52.19]]]
+                }
+            }]}}
+        });
+        let answer = download(&request, Lang::En).expect("a guard, not an error");
+        assert_eq!(answer["layers"], json!([]));
+        let messages = answer["messages"].to_string();
+        assert!(messages.contains("at most 250,000"), "{messages}");
     }
 
     #[test]

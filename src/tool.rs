@@ -90,9 +90,15 @@ pub fn run(request: &Value, lang: Lang) -> Result<Value, String> {
     } else {
         filter::polygon_filter(layer, features_of_area).ok()
     };
-    // The size goes before the first byte: a run over the mark stops and names the tick.
+    // The size goes before the first byte: over the mark the tool answers with the reason.
+    let mark = crate::prefs::for_tool().ask_mb;
     if let Some(megabytes) = wfs::estimate(layer, bbox, filter.as_deref(), lang) {
-        crate::gate::check(&layer.name, megabytes, confirm, lang)?;
+        if crate::gate::over(megabytes, mark, confirm) {
+            return Ok(json!({
+                "layers": [],
+                "messages": [text::confirm_needed(lang, &layer.name, megabytes, mark as f64)],
+            }));
+        }
     }
 
     // The form's own number wins, then the mark, so a script can raise one run.
