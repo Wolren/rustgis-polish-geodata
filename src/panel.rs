@@ -38,6 +38,7 @@ const ASK_ID: &str = "ask-mb";
 /// The model widgets, whose values outlive a session in the host's settings.
 const CELL_ID: &str = "dem-cell";
 const LOOK_ID: &str = "dem-look";
+const RELIEF_ID: &str = "dem-relief";
 const TERRAIN_ID: &str = "dem-terrain";
 const SCALE_ID: &str = "dem-exaggeration";
 /// The coarsest cell the dropdown offers, matching the model's own limit.
@@ -74,6 +75,11 @@ pub fn preferences(host: &mut Host, request: &Value, lang: Lang) -> Result<Value
     if let Some(look) = values.get(LOOK_ID).and_then(Value::as_str) {
         if ["colours", "classes", "shading"].contains(&look) {
             settings.dem_look = look.to_string();
+        }
+    }
+    if let Some(relief) = values.get(RELIEF_ID).and_then(Value::as_str) {
+        if crate::nmt::RELIEFS.contains(&relief) {
+            settings.dem_relief = relief.to_string();
         }
     }
     if let Some(terrain) = values.get(TERRAIN_ID).and_then(Value::as_bool) {
@@ -212,6 +218,7 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
                 CLIP_ID: settings.clip_unit,
                 CELL_ID: settings.dem_cell.to_string(),
                 LOOK_ID: settings.dem_look,
+                RELIEF_ID: settings.dem_relief,
                 TERRAIN_ID: settings.dem_terrain,
                 SCALE_ID: settings.dem_exaggeration,
             },

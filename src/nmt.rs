@@ -174,19 +174,23 @@ fn add_asking(
         resolved_name(host, &wanted)
     };
 
-    let look = look_of(request);
+    let (look, relief) = look_and_relief(request);
     // A GeoTIFF still on its way is not on the map, so there is nothing to shade yet.
     let mut heights = None;
     let mut terrain = false;
     let styled = if pending {
         false
     } else {
-        let shaded = host.call("raster.symbology", look_json(&name, look)).is_ok();
+        let shaded = apply_look(host, &name, look, relief.as_deref()).is_ok();
         // Styling draws the heights; the terrain call is what lets a tilted scene stand on them.
         heights = height_range(host, &name);
         terrain = set_terrain(host, &name, request);
         shaded
     };
+    // The map's credit line and every export name where a raster came from.
+    if !pending {
+        let _ = host.credit(&name, crate::catalog::ATTRIBUTION);
+    }
     tidy(host, &source, boxes.lon, &features, lang)?;
     if pending {
         host.notify(&text::nmt_pending(lang, &wanted, &source));
@@ -221,6 +225,7 @@ fn add_asking(
         "styled": styled,
         "pending": pending,
         "look": look.name(),
+        "relief": relief,
         "terrain": terrain,
         "exaggeration": exaggeration(request),
     }))
@@ -229,7 +234,7 @@ fn add_asking(
 /// Whether the run named its own options: a dialog or a script gives them, and the panel's button is one.
 fn configured_run(panel_run: bool, request: &Value) -> bool {
     panel_run
-        || ["area", "look", "colours", "terrain", "exaggeration", "rozdzielczosc"]
+        || ["area", "look", "preset", "colours", "terrain", "exaggeration", "rozdzielczosc"]
             .iter()
             .any(|name| request.get("params").and_then(|params| params.get(name)).is_some())
 }
@@ -282,11 +287,11 @@ pub fn style(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
     } else {
         named.to_string()
     };
-    let look = look_of(request);
-    host.call("raster.symbology", look_json(&layer, look))?;
+    let (look, relief) = look_and_relief(request);
+    apply_look(host, &layer, look, relief.as_deref())?;
     host.notify(&text::nmt_styled(lang, &layer, look.name()));
     let terrain = set_terrain(host, &layer, request);
-    Ok(json!({ "layer": layer, "look": look.name(), "terrain": terrain }))
+    Ok(json!({ "layer": layer, "look": look.name(), "relief": relief, "terrain": terrain }))
 }
 
 /// How the model is drawn: heights as colours, in bands, or as a grey relief.
@@ -489,6 +494,60 @@ pub(crate) fn look_json(layer: &str, look: Look) -> Value {
     }
 }
 
+/// The relief presets the panel offers: `none` keeps the plain hillshade, the rest are RustGIS's.
+pub(crate) const RELIEFS: &[&str] = &[
+    "none",
+    "plain",
+    "rollingHills",
+    "alpine",
+    "softPrint",
+    "classic",
+    "coastalEscarpment",
+];
+
+/// The look and the relief preset a request asks for: a preset shades the model.
+pub(crate) fn look_and_relief(request: &Value) -> (Look, Option<String>) {
+    let relief = relief_of(request);
+    let look = if relief.is_some() { Look::Shading } else { look_of(request) };
+    (look, relief)
+}
+
+/// The relief preset a request asks for, `None` for the plain grey hillshade.
+pub(crate) fn relief_of(request: &Value) -> Option<String> {
+    let named = request
+        .get("params")
+        .and_then(|params| params.get("preset"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .or_else(|| panel_text(request, "dem-relief").map(str::to_string))
+        .unwrap_or_else(|| crate::prefs::for_tool().dem_relief);
+    preset(&named)
+}
+
+/// The preset a name gives: `none` and a name no preset has are the plain hillshade.
+fn preset(name: &str) -> Option<String> {
+    RELIEFS
+        .iter()
+        .skip(1)
+        .find(|preset| **preset == name)
+        .map(|preset| (*preset).to_string())
+}
+
+/// Draws the model: a preset's light for a shading look, else the look's own symbology.
+pub(crate) fn apply_look(
+    host: &mut Host,
+    layer: &str,
+    look: Look,
+    relief: Option<&str>,
+) -> Result<(), String> {
+    match (look, relief) {
+        (Look::Shading, Some(preset)) => host
+            .call("raster.reliefPreset", json!({ "layer": layer, "preset": preset }))
+            .map(|_| ()),
+        _ => host.call("raster.symbology", look_json(layer, look)).map(|_| ()),
+    }
+}
+
 /// The vertical scale a request asks for, 0 to 20.
 fn exaggeration(request: &Value) -> Option<f64> {
     let asked = request
@@ -567,6 +626,18 @@ pub fn area(
         }
         None => choose(&list, &text::AREA_LAYERS).ok_or(missing)?,
     };
+    // A layer read in place holds only its last view: a whole-layer read would take a window.
+    if !only_selected {
+        let streamed = list
+            .iter()
+            .find(|layer| name_of(layer).as_deref() == Some(name.as_str()))
+            .and_then(|layer| layer.get("streamed"))
+            .and_then(Value::as_bool)
+            == Some(true);
+        if streamed {
+            return Err(text::area_streamed(lang, &name));
+        }
+    }
     let answer = host.call(
         "host.features",
         json!({ "layer": name, "selected": only_selected }),
@@ -1063,6 +1134,20 @@ mod tests {
     }
 
     #[test]
+    fn a_relief_name_picks_a_preset_and_none_is_the_plain_shade() {
+        assert_eq!(RELIEFS[0], "none", "the plain hillshade comes first");
+        let mut names = RELIEFS.to_vec();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), RELIEFS.len(), "two presets share a name");
+        assert_eq!(preset("plain").as_deref(), Some("plain"));
+        assert_eq!(preset("coastalEscarpment").as_deref(), Some("coastalEscarpment"));
+        assert_eq!(preset("none"), None);
+        assert_eq!(preset("nope"), None);
+        assert_eq!(preset("Plain"), None, "the host's preset names are exact");
+    }
+
+    #[test]
     fn a_4_km_box_weighs_64_mb_as_geotiff_and_313_mb_as_ascii() {
         // 4 by 4 km: 64 MB as GeoTIFF, under the 100 MB mark; 313 MB as ASCII.
         let cells = 16_000_000.0;
@@ -1121,6 +1206,20 @@ mod tests {
             "panel": { "values": { "dem-look": 2 } }
         });
         assert_eq!(look_of(&asked), Look::Classes, "the request wins");
+    }
+
+    #[test]
+    fn a_relief_preset_shades_the_model_whatever_the_look_says() {
+        let asked = json!({
+            "params": { "look": "classes", "preset": "alpine" },
+            "panel": { "values": { "dem-look": "colours" } }
+        });
+        assert_eq!(look_and_relief(&asked), (Look::Shading, Some("alpine".to_string())));
+        let no_preset = json!({
+            "params": { "look": "classes" },
+            "panel": { "values": { "dem-relief": "none" } }
+        });
+        assert_eq!(look_and_relief(&no_preset), (Look::Classes, None));
     }
 
     #[test]

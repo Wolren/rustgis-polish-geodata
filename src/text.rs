@@ -661,6 +661,15 @@ pub fn area_no_geometry(lang: Lang, area: &str) -> String {
     )
 }
 
+/// A layer read in place holds only its last view, so its whole outline cannot be read.
+pub fn area_streamed(lang: Lang, area: &str) -> String {
+    pick!(
+        lang,
+        format!("the layer \"{area}\" is read in place, so only its last view is in memory: select its features or make a smaller layer"),
+        format!("warstwa „{area}” jest czytana w miejscu, więc w pamięci jest tylko ostatni widok: zaznacz jej obiekty albo zrób mniejszą warstwę")
+    )
+}
+
 /// The area lies outside the data the Polish services hold.
 pub fn area_outside_poland(lang: Lang, area: &str) -> String {
     pick!(

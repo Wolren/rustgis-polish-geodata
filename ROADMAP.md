@@ -1,6 +1,6 @@
 # Roadmap
 
-_Stan na 2026-11-28, wtyczka 0.3.1, RustGIS 0.8.0._
+_Stan na 2026-12-10, wtyczka 0.3.1, RustGIS 0.10.0._
 
 Cel: jedna wtyczka do RustGIS, która kondensuje polskie dane, dzieli je najpierw według instytucji,
 potem według tematu, i którą całą da się sterować przez MCP albo przez panel.
@@ -10,8 +10,11 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 ### Zakładka i zasada
 
 - 256 poleceń i 16 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
-  usługi i zbiory dla agenta. Wtyczka wymaga RustGIS 0.8.0, bo używa wskazania miejsca na mapie,
-  listy rozwijanej w panelu, okien parametrów poleceń i statystyk stref w układzie warstwy.
+  usługi i zbiory dla agenta. Wtyczka wymaga RustGIS 0.10.0, bo używa wskazania miejsca na mapie,
+  listy rozwijanej w panelu, okien parametrów poleceń, statystyk stref w układzie warstwy,
+  zestawów rzeźby (`raster.reliefPreset`), atrybucji warstwy (`layer.credit`), dokładnego odczytu
+  warstwy w jej układzie (`host.features` z `crs`) i rozróżnienia warstwy czytanej w miejscu
+  (`loaded`/`streamed`).
 - Jedna zasada trzyma wstęgę: polecenie pokazuje coś od razu, narzędzie pobiera w tle z postępem.
 - `statystyki` liczy raster pod warstwą poligonową (średnia, minimum, maksimum, suma, liczba,
   odchylenie) w układzie obu warstw, więc działki i model w PL-1992 zostają w metrach. Obszar z ramki
@@ -59,6 +62,11 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
   otwierają się dla `dem`, pokryć WCS, danych powiatowych, `geokoduj`, `dzialka-id` i `zrodla`.
   Trzy przyciski modelu w panelu mają własne polecenia `dem-panel*`, bo 0.7.0 otwiera okno także
   z przycisku panelu. Wygląd modelu to lista rozwijana.
+- RustGIS 0.10.0: model cieniowany zestawem rzeźby (`raster.reliefPreset`, lista **Relief preset**
+  w panelu; bez zestawu zostaje dotychczasowy szary hillshade), każdy raster z GUGiK dostaje
+  atrybucję (`layer.credit`), kopia granicy przycinania idzie w układzie warstwy (`host.features`
+  z `crs: layer`, więc bez przeliczenia przez WGS 84), a warstwa czytana w miejscu nie jest czytana
+  w całości (tylko zaznaczenie).
 - Narzędzie `pobierz-model` pobiera siatkę EVRF2007 albo NMPT w tle, z postępem i Anuluj; przycisk
   modelu bierze ją potem z cache od razu. Polecenie modelu trzyma okno przez całe pobieranie, a host
   przerywa polecenie po 120 s, więc duża siatka idzie przez narzędzie.
@@ -67,7 +75,7 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
   jest 25 razy mniejsza, a szacunek zgadza się z tym, co wysyła usługa.
 - Ustawienia panelu (próg i przycinanie do jednostki) idą do `host.settings`, więc aktualizacja je
   trzyma, a odinstalowanie kasuje. Każda komenda kopiuje je do cache, skąd czyta je narzędzie.
-- 205 testów (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
+- 218 testów (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
 - CI na Ubuntu, macOS i Windows: testy, manifest, README, pakowanie. Paczka zawiera binarkę Windows
   i Linux (cross-build zig); macOS czeka na SDK.
 

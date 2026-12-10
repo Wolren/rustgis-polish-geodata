@@ -125,9 +125,16 @@ pub fn boundary(host: &mut Host, named: Option<&str>, lang: Lang) -> Result<Boun
         && crate::obszar::Mode::stored() == crate::obszar::Mode::View;
     let selected = found.get("selected").and_then(Value::as_i64).unwrap_or(0);
     if selected > 0 {
-        if let Ok(answer) = host.call("host.features", json!({ "layer": layer, "selected": true })) {
+        // The layer's own system, so a selected boundary is copied exactly as it is held.
+        if let Ok(answer) =
+            host.call("host.features", json!({ "layer": layer, "selected": true, "crs": "layer" }))
+        {
             if let Some(features) = answer.get("features") {
-                let collection = json!({ "type": "FeatureCollection", "features": features });
+                let mut collection = json!({ "type": "FeatureCollection", "features": features });
+                // `host.addLayer` reads the crs member back, so the copy keeps the system it came in.
+                if let Some(crs) = answer.get("crs") {
+                    collection["crs"] = crs.clone();
+                }
                 let temporary = text::clip_boundary_layer(lang);
                 host.add_layer(&temporary, collection)?;
                 return Ok(Boundary { layer: temporary, temporary: true, from_view });

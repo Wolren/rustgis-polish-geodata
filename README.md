@@ -69,7 +69,7 @@ rustgis-cli run --plugin .\dist\polish-geodata --sample --cmd 'plugin:polish-geo
 ```
 
 The plugin is one static `.exe` that RustGIS starts on each call. It needs no Python and no GDAL.
-RustGIS 0.5.0 or newer.
+RustGIS 0.10.0 or newer.
 
 ## The tab
 

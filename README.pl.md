@@ -18,7 +18,7 @@ rustgis-cli run --plugin .\dist\polish-geodata --sample --cmd 'plugin:polish-geo
 ```
 
 Wtyczka to jeden statyczny plik `.exe`, który RustGIS uruchamia przy każdym wywołaniu. Nie wymaga
-Pythona ani GDAL-a. Wymaga RustGIS 0.5.0 lub nowszego.
+Pythona ani GDAL-a. Wymaga RustGIS 0.10.0 lub nowszego.
 
 ## Zakładka
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### RustGIS 0.10.0
+
+- The plugin needs RustGIS 0.10.0 or newer, and `minRustgisVersion` says so.
+- **Relief presets** (`dem-style`, `dem`, `dem-evr`, `dem-nmpt`, `dem-panel*` and the WCS
+  coverages): a `preset` parameter, or the panel's new **Relief preset** dropdown, shades the model
+  with RustGIS's own tuned light (`raster.reliefPreset`): plain, rollingHills, alpine, softPrint,
+  classic or coastalEscarpment. No preset leaves the look in charge, as before, and the choice is
+  kept in the host's settings like the rest of the panel.
+- **Layer credits**: a GUGiK raster the plugin adds (an elevation model or a WCS coverage) carries
+  `GUGiK · geoportal.gov.pl` as its credit, so the map's credit line and every export name the
+  source (`layer.credit`).
+- **Exact boundary coordinates**: the temporary boundary of Clip to layer is copied in the layer's
+  own coordinate system (`host.features` with `crs: layer`; `host.addLayer` reads the `crs` member
+  back), so a selected PL-1992 boundary is no longer rounded through WGS 84.
+- **Layers read in place**: a whole-layer read of a layer RustGIS reads in place (`streamed`) is
+  refused with a message that names it, because only its last view is in memory; a selection on it
+  is still read.
 ## 0.3.1 - 2026-11-28
 
 ### Changed

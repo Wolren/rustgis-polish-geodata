@@ -70,6 +70,8 @@ pub struct Settings {
     pub dem_cell: u32,
     /// The next model's look: `colours`, `classes` or `shading`.
     pub dem_look: String,
+    /// The light a shading look uses: `none` keeps the plain hillshade, else a relief preset.
+    pub dem_relief: String,
     /// Whether the next model becomes the scene's 3D terrain.
     pub dem_terrain: bool,
     /// The vertical scale the next model gets.
@@ -83,6 +85,7 @@ impl Default for Settings {
             clip_unit: true,
             dem_cell: 1,
             dem_look: "colours".to_string(),
+            dem_relief: "none".to_string(),
             dem_terrain: true,
             dem_exaggeration: 1.0,
         }
@@ -114,6 +117,12 @@ impl Settings {
                 .and_then(serde_json::Value::as_str)
                 .filter(|look| ["colours", "classes", "shading"].contains(look))
                 .unwrap_or(&defaults.dem_look)
+                .to_string(),
+            dem_relief: value
+                .get("dem_relief")
+                .and_then(serde_json::Value::as_str)
+                .filter(|relief| crate::nmt::RELIEFS.contains(relief))
+                .unwrap_or(&defaults.dem_relief)
                 .to_string(),
             dem_terrain: value
                 .get("dem_terrain")
@@ -160,6 +169,7 @@ pub fn remember_settings(settings: &Settings) {
         map.insert("clip_unit".to_string(), serde_json::json!(settings.clip_unit));
         map.insert("dem_cell".to_string(), serde_json::json!(settings.dem_cell));
         map.insert("dem_look".to_string(), serde_json::json!(settings.dem_look));
+        map.insert("dem_relief".to_string(), serde_json::json!(settings.dem_relief));
         map.insert("dem_terrain".to_string(), serde_json::json!(settings.dem_terrain));
         map.insert("dem_exaggeration".to_string(), serde_json::json!(settings.dem_exaggeration));
     }

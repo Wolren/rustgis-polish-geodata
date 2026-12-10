@@ -17,7 +17,7 @@
       "bin/polish-geodata-linux"
     ]
   },
-  "minRustgisVersion": "0.8.0",
+  "minRustgisVersion": "0.10.0",
   "permissions": [
     "edit",
     "files",
@@ -412,7 +412,7 @@
       "label": "Terrain\nKRON86",
       "icon": "relief",
       "help": "Adds the 1 m terrain model of the area, shaded. GUGiK serves PL-KRON86-NH as GeoTIFF.",
-      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
+      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"preset\": \"a relief preset name (optional: plain, rollingHills, alpine, softPrint, classic, coastalEscarpment)\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
       "form": [
         {
           "name": "area",
@@ -460,7 +460,7 @@
       "label": "Terrain\nEVRF2007",
       "icon": "relief",
       "help": "Adds the PL-EVRF2007-NH terrain from the stored grid, shaded. Download a grid model fetches a new area in the background; this button then adds it at once.",
-      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
+      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"preset\": \"a relief preset name (optional: plain, rollingHills, alpine, softPrint, classic, coastalEscarpment)\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
       "form": [
         {
           "name": "area",
@@ -508,7 +508,7 @@
       "label": "Surface\nNMPT",
       "icon": "relief",
       "help": "Adds the NMPT surface from the stored grid, shaded. Download a grid model fetches a new area in the background; this button then adds it at once.",
-      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
+      "params": "{\"area\": \"area layer name (optional)\", \"look\": \"colours|classes|shading\", \"preset\": \"a relief preset name (optional: plain, rollingHills, alpine, softPrint, classic, coastalEscarpment)\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}",
       "form": [
         {
           "name": "area",
@@ -577,7 +577,7 @@
       "label": "Set the model's style",
       "icon": "map",
       "help": "Shades the newest elevation model again. Pass colours to band the heights instead.",
-      "params": "{\"layer\": \"elevation model layer (optional)\", \"look\": \"colours|classes|shading\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}"
+      "params": "{\"layer\": \"elevation model layer (optional)\", \"look\": \"colours|classes|shading\", \"preset\": \"a relief preset name (optional: plain, rollingHills, alpine, softPrint, classic, coastalEscarpment)\", \"terrain\": \"true\", \"exaggeration\": \"1.5 (0 to 20)\"}"
     },
     {
       "id": "dem-terrain-off",
@@ -3997,6 +3997,15 @@
       "3D terrain": "Teren 3D",
       "Terrain scale": "Skala terenu",
       "Model look": "Wygląd modelu",
+      "Relief preset": "Zestaw cieniowania",
+      "A RustGIS relief preset shades the model with its tuned light; no preset keeps the look above.": "Zestaw rzeźby z RustGIS cieniuje model dopasowanym światłem; bez zestawu zostaje wygląd powyżej.",
+      "No preset": "Bez zestawu",
+      "Plain": "Niziny",
+      "Rolling hills": "Pagórki",
+      "Alpine": "Góry",
+      "Soft print": "Miękki druk",
+      "Classic": "Klasyczny",
+      "Coastal escarpment": "Wybrzeże",
       "Stand the 3D scene on the model's heights.": "Stawia scenę 3D na wysokościach modelu.",
       "Vertical scale of the 3D terrain, 0 to 20.": "Pionowa skala terenu 3D, od 0 do 20.",
       "Cell size (m)": "Rozmiar komórki (m)",
@@ -4203,6 +4212,43 @@
           }
         ],
         "default": "colours"
+      },
+      {
+        "kind": "choice",
+        "id": "dem-relief",
+        "label": "Relief preset",
+        "help": "A RustGIS relief preset shades the model with its tuned light; no preset keeps the look above.",
+        "options": [
+          {
+            "id": "none",
+            "label": "No preset"
+          },
+          {
+            "id": "plain",
+            "label": "Plain"
+          },
+          {
+            "id": "rollingHills",
+            "label": "Rolling hills"
+          },
+          {
+            "id": "alpine",
+            "label": "Alpine"
+          },
+          {
+            "id": "softPrint",
+            "label": "Soft print"
+          },
+          {
+            "id": "classic",
+            "label": "Classic"
+          },
+          {
+            "id": "coastalEscarpment",
+            "label": "Coastal escarpment"
+          }
+        ],
+        "default": "none"
       },
       {
         "kind": "checkbox",

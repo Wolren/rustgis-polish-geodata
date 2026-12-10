@@ -60,6 +60,11 @@ impl Host {
         self.call("host.addLayer", json!({ "name": name, "geojson": geojson }))
     }
 
+    /// Sets the layer's credit, which the map's credit line and exports show (`layer.credit`).
+    pub fn credit(&mut self, layer: &str, credit: &str) -> Result<(), String> {
+        self.call("layer.credit", json!({ "layer": layer, "credit": credit })).map(|_| ())
+    }
+
     /// The map view's extent as `[west, south, east, north]`, in degrees.
     pub fn extent(&mut self) -> Result<[f64; 4], String> {
         let answer = self.call("map.extent", json!({}))?;
