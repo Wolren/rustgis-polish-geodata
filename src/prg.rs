@@ -71,17 +71,25 @@ pub fn area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, String
     let mut cut = Value::Null;
     let mut clip_error = Value::Null;
     if let Some(wanted) = params.get("przytnij").or_else(|| params.get("clip")) {
-        let target = match wanted.as_str() {
-            Some(name) if !name.trim().is_empty() && name != "true" => name.trim().to_string(),
-            _ => match crate::clip::layers(host, lang) {
-                Ok(list) => crate::clip::target(&list, &layer)
-                    .ok_or_else(|| text::nothing_to_clip(lang))
-                    .unwrap_or_default(),
-                Err(error) => error,
-            },
+        let named = wanted
+            .as_str()
+            .map(str::trim)
+            .filter(|name| !name.is_empty() && *name != "true")
+            .map(str::to_string);
+        let target = match named {
+            Some(name) => Ok(name),
+            None => crate::clip::layers(host, lang).and_then(|list| {
+                crate::clip::target(&list, &layer).ok_or_else(|| text::nothing_to_clip(lang))
+            }),
         };
-        match crate::clip::to_area(host, &target, &layer, lang) {
-            Ok(value) => cut = value,
+        match target {
+            Ok(target) => match crate::clip::to_area(host, &target, &layer, lang) {
+                Ok(value) => cut = value,
+                Err(error) => {
+                    host.notify(&error);
+                    clip_error = json!(error);
+                }
+            },
             Err(error) => {
                 host.notify(&error);
                 clip_error = json!(error);
@@ -117,7 +125,7 @@ pub fn obreby(params: &Value, lang: Lang) -> Result<Value, String> {
         encode(&filter)
     );
     let body = http::fetch(&url, 90, lang)?;
-    let features = gml::parse_features(&body, false, lang)?;
+    let features = gml::parse_features_stream(body.as_bytes(), false, lang)?;
     let obreby: Vec<Value> = features
         .iter()
         .map(|feature| {
@@ -185,7 +193,7 @@ fn fetch(
         // The answer is small and names one unit, so it is not worth keeping for a week.
         let body = http::fetch(&url, 90, lang)?;
         // WFS 2.0 answers EPSG:4326 as latitude then longitude, so the pair is swapped.
-        let features = gml::parse_features(&body, true, lang)?;
+        let features = gml::parse_features_stream(body.as_bytes(), true, lang)?;
         if !features.is_empty() {
             return Ok(features);
         }

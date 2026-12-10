@@ -54,15 +54,15 @@ pub fn search(params: &Value, lang: Lang) -> Result<Value, String> {
     let rows = register
         .get("data")
         .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
     let total = register
         .get("metadata")
         .and_then(|m| m.get("count"))
         .and_then(Value::as_u64)
         .unwrap_or(rows.len() as u64);
 
-    let entries = project(&rows);
+    let entries = project(rows);
 
     // An empty narrowed answer is not a fault: say so instead of leaving a bare zero.
     let note = entries.is_empty().then(|| {

@@ -212,8 +212,12 @@ pub fn download(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang
     for attempt in 0..ATTEMPTS {
         match stream(url, path, timeout_secs, lang) {
             Ok(bytes) => return Ok(bytes),
-            Err(error) => {
+            Err((retry, error)) => {
                 last = error;
+                // A refused status (a file that is gone) answers the same again: do not wait.
+                if !retry {
+                    return Err(last);
+                }
                 if attempt + 1 < ATTEMPTS {
                     std::thread::sleep(Duration::from_secs(u64::from(attempt) + 1));
                 }
@@ -223,10 +227,13 @@ pub fn download(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang
     Err(last)
 }
 
-fn stream(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang) -> Result<u64, String> {
+/// A failed coverage request: whether another try may help, and the message.
+type StreamFailure = (bool, String);
+
+fn stream(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang) -> Result<u64, StreamFailure> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
-            .map_err(|e| text::file_failed(lang, &parent.display().to_string(), &e.to_string()))?;
+            .map_err(|e| (false, text::file_failed(lang, &parent.display().to_string(), &e.to_string())))?;
     }
     let response = agent()
         .get(url)
@@ -236,22 +243,24 @@ fn stream(url: &str, path: &std::path::Path, timeout_secs: u64, lang: Lang) -> R
         .call()
         .map_err(|e| match e {
             ureq::Error::Status(code, response) => {
-                text::http_status(lang, code, short(url), &error_detail(response))
+                let message = text::http_status(lang, code, short(url), &error_detail(response));
+                let retry = code == 408 || code == 429 || code >= 500;
+                (retry, message)
             }
-            ureq::Error::Transport(t) => text::http_transport(short(url), &t.to_string()),
+            ureq::Error::Transport(t) => (true, text::http_transport(short(url), &t.to_string())),
         })?;
 
     let part = path.with_extension("part");
     let mut file = std::fs::File::create(&part)
-        .map_err(|e| text::file_failed(lang, &part.display().to_string(), &e.to_string()))?;
+        .map_err(|e| (false, text::file_failed(lang, &part.display().to_string(), &e.to_string())))?;
     let copied = std::io::copy(&mut response.into_reader(), &mut file)
-        .map_err(|e| text::http_read_failed(lang, &e.to_string()))?;
+        .map_err(|e| (true, text::http_read_failed(lang, &e.to_string())))?;
     if copied < MIN_COVERAGE_BYTES {
         let _ = std::fs::remove_file(&part);
-        return Err(text::download_empty(lang, short(url)));
+        return Err((false, text::download_empty(lang, short(url))));
     }
     std::fs::rename(&part, path)
-        .map_err(|e| text::file_failed(lang, &path.display().to_string(), &e.to_string()))?;
+        .map_err(|e| (false, text::file_failed(lang, &path.display().to_string(), &e.to_string())))?;
     Ok(copied)
 }
 
@@ -307,6 +316,34 @@ fn short(url: &str) -> &str {
     url.split('?').next().unwrap_or(url)
 }
 
+/// Runs `work` for every index with at most `lanes` in flight, answers in index order.
+///
+/// Each call is an independent request: a slow one holds its lane, not the ones after it.
+pub fn in_parallel<T: Send>(len: usize, lanes: usize, work: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+    let next = AtomicUsize::new(0);
+    let answers: Mutex<Vec<Option<T>>> = Mutex::new((0..len).map(|_| None).collect());
+    std::thread::scope(|scope| {
+        for _ in 0..lanes.max(1).min(len.max(1)) {
+            scope.spawn(|| loop {
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                if index >= len {
+                    break;
+                }
+                let answer = work(index);
+                answers.lock().unwrap_or_else(|poisoned| poisoned.into_inner())[index] = Some(answer);
+            });
+        }
+    });
+    answers
+        .into_inner()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -320,6 +357,26 @@ mod tests {
         );
         assert_eq!(first_text_line("<html><body>Bad request</body></html>"), "Bad request");
         assert_eq!(first_text_line("  \n\n"), "");
+    }
+
+    #[test]
+    fn parallel_work_keeps_its_order() {
+        let answers = in_parallel(10, 4, |index| index * index);
+        assert_eq!(answers, (0..10).map(|index| index * index).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn parallel_work_runs_a_lane_at_a_time() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let live = AtomicUsize::new(0);
+        let most = AtomicUsize::new(0);
+        let _ = in_parallel(20, 3, |_| {
+            let now = live.fetch_add(1, Ordering::SeqCst) + 1;
+            most.fetch_max(now, Ordering::SeqCst);
+            std::thread::yield_now();
+            live.fetch_sub(1, Ordering::SeqCst);
+        });
+        assert!(most.load(Ordering::SeqCst) <= 3, "{}", most.load(Ordering::SeqCst));
     }
 
     #[test]

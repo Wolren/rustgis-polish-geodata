@@ -93,9 +93,10 @@ pub fn rectangle_from_view(host: &mut Host, lang: Lang) -> Result<Value, String>
     if extent[2] <= extent[0] || extent[3] <= extent[1] {
         return Err(text::area_no_view(lang));
     }
-    let name = area_layer(host, lang)?;
-    let drawn = present(host, &name)?.unwrap_or(0) > 0;
-    refill(host, &name, &ring(extent), lang)?;
+    let list = crate::clip::layers(host, lang)?;
+    let name = area_layer_in(&list, lang);
+    let drawn = present_in(&list, &name).unwrap_or(0) > 0;
+    refill(host, &name, &ring(extent), lang, drawn)?;
     host.call("layer.select", json!({ "layer": name }))?;
     host.call("tool.set", json!({ "tool": "explore" }))?;
     Mode::View.remember();
@@ -162,9 +163,10 @@ pub fn from_box(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, S
         (None, Some(place)) => (pick_box(place).ok_or_else(|| text::area_pick_crosses(lang))?, true),
         (None, None) => return Err(text::area_needs_box(lang)),
     };
-    let name = area_layer(host, lang)?;
-    let replaced = present(host, &name)?.unwrap_or(0) > 0;
-    refill(host, &name, &ring(box_lon), lang)?;
+    let list = crate::clip::layers(host, lang)?;
+    let name = area_layer_in(&list, lang);
+    let replaced = present_in(&list, &name).unwrap_or(0) > 0;
+    refill(host, &name, &ring(box_lon), lang, replaced)?;
     host.call("layer.select", json!({ "layer": name }))?;
     // A box dragged on the map leaves the drawing tool on: the pick is done, so put it away.
     if from_pick {
@@ -236,14 +238,16 @@ pub fn add_named(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, 
         (Some(name), Some(extent)) => (name.to_string(), ring(extent)),
         (name, None) => {
             // A click with no parameters copies the area layer; a remembered name lands in order.
-            let source = area_layer(host, lang)?;
+            let list = crate::clip::layers(host, lang)?;
+            let source = area_layer_in(&list, lang);
             let points = area_ring(host, &source, lang)?;
             let extent = bounds(&points);
-            (name.map(str::to_string).unwrap_or_else(|| next_area_name(host)), ring(extent))
+            (name.map(str::to_string).unwrap_or_else(|| next_area_name_in(&list)), ring(extent))
         }
         (None, Some(extent)) => (next_area_name(host), ring(extent)),
     };
-    refill(host, &name, &ring_points, lang)?;
+    let replace = present(host, &name)?.is_some();
+    refill(host, &name, &ring_points, lang, replace)?;
     host.notify(&text::area_added(lang, &name, size_km(bounds(&ring_points))));
     Ok(json!({ "layer": name, "box": bounds(&ring_points) }))
 }
@@ -266,18 +270,24 @@ fn area_ring(host: &mut Host, name: &str, lang: Lang) -> Result<Vec<[f64; 2]>, S
 
 /// The next free "Area N", so a copied area never replaces the last one.
 fn next_area_name(host: &mut Host) -> String {
-    let taken: Vec<String> = host
+    let list = host
         .call("host.layers", json!({}))
         .ok()
         .and_then(|answer| answer.as_array().cloned())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    next_area_name_in(&list)
+}
+
+/// The same, from a layer list already read.
+fn next_area_name_in(list: &[Value]) -> String {
+    let taken: Vec<&str> = list
         .iter()
-        .filter_map(|layer| layer.get("name").and_then(Value::as_str).map(str::to_string))
+        .filter_map(|layer| layer.get("name").and_then(Value::as_str))
         .collect();
     let mut number = 1;
     loop {
         let candidate = format!("Area {number}");
-        if !taken.contains(&candidate) {
+        if !taken.contains(&candidate.as_str()) {
             return candidate;
         }
         number += 1;
@@ -292,13 +302,46 @@ fn read_box(params: &Value) -> Option<[f64; 4]> {
         return (box_lon[2] > box_lon[0] && box_lon[3] > box_lon[1]).then_some(box_lon);
     }
     let shape = params.get("geojson").or_else(|| params.get("geometry"))?;
-    let mut points: Vec<[f64; 2]> = Vec::new();
-    collect_points(shape, &mut points, 0);
-    if points.is_empty() {
+    // The box is folded in as the shape is walked: a big drawn polygon costs no point list.
+    let mut extent = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+    let mut seen = 0usize;
+    extend_points(shape, &mut extent, &mut seen, 0);
+    if seen == 0 {
         return None;
     }
-    let box_lon = bounds(&points);
-    (box_lon[2] > box_lon[0] && box_lon[3] > box_lon[1]).then_some(box_lon)
+    (extent[2] > extent[0] && extent[3] > extent[1]).then_some(extent)
+}
+
+/// Folds every coordinate pair under a geometry into `extent`, nested as deep as GeoJSON puts them.
+fn extend_points(value: &Value, extent: &mut [f64; 4], seen: &mut usize, depth: usize) {
+    if depth > 8 || *seen >= 200_000 {
+        return;
+    }
+    match value {
+        Value::Array(items) => {
+            if items.len() == 2 && items.iter().all(Value::is_number) {
+                if let (Some(lon), Some(lat)) = (items[0].as_f64(), items[1].as_f64()) {
+                    extent[0] = extent[0].min(lon);
+                    extent[1] = extent[1].min(lat);
+                    extent[2] = extent[2].max(lon);
+                    extent[3] = extent[3].max(lat);
+                    *seen += 1;
+                }
+                return;
+            }
+            for item in items {
+                extend_points(item, extent, seen, depth + 1);
+            }
+        }
+        Value::Object(map) => {
+            for key in ["geometry", "features", "coordinates"] {
+                if let Some(inner) = map.get(key) {
+                    extend_points(inner, extent, seen, depth + 1);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Every coordinate pair under a geometry, nested as deep as GeoJSON puts them.
@@ -364,14 +407,18 @@ pub fn clear(host: &mut Host, lang: Lang) -> Result<Value, String> {
 
 /// The area layer's name: the one on the map, in either language, or a fresh one in this one.
 fn area_layer(host: &mut Host, lang: Lang) -> Result<String, String> {
-    let layers = host.call("host.layers", json!({}))?;
-    let list = layers.as_array().cloned().unwrap_or_default();
+    let list = crate::clip::layers(host, lang)?;
+    Ok(area_layer_in(&list, lang))
+}
+
+/// The same, from a layer list already read.
+fn area_layer_in(list: &[Value], lang: Lang) -> String {
     // A layer made in the other language is the same layer, so it is reused and never doubled.
     let existing = list.iter().find_map(|layer| {
         let name = layer.get("name").and_then(Value::as_str)?;
         text::AREA_LAYERS.contains(&name).then(|| name.to_string())
     });
-    Ok(existing.unwrap_or_else(|| text::area_layer(lang).to_string()))
+    existing.unwrap_or_else(|| text::area_layer(lang).to_string())
 }
 
 /// The area layer's feature count on the map, when it is there at all.
@@ -383,6 +430,13 @@ fn present(host: &mut Host, name: &str) -> Result<Option<i64>, String> {
         .flatten()
         .find(|layer| layer.get("name").and_then(Value::as_str) == Some(name))
         .map(|layer| layer.get("features").and_then(Value::as_i64).unwrap_or(0)))
+}
+
+/// The same, from a layer list already read.
+fn present_in(list: &[Value], name: &str) -> Option<i64> {
+    list.iter()
+        .find(|layer| layer.get("name").and_then(Value::as_str) == Some(name))
+        .map(|layer| layer.get("features").and_then(Value::as_i64).unwrap_or(0))
 }
 
 /// The area layer's name, for a command that fills it from its own geometry.
@@ -434,7 +488,7 @@ pub fn bounds_of(rings: &[Vec<[f64; 2]>]) -> [f64; 4] {
 }
 
 /// Makes the area layer hold `ring`, building the new layer before the old one goes.
-fn refill(host: &mut Host, name: &str, ring: &[[f64; 2]], lang: Lang) -> Result<(), String> {
+fn refill(host: &mut Host, name: &str, ring: &[[f64; 2]], lang: Lang, replace: bool) -> Result<(), String> {
     let answer = host.call(
         "layer.template",
         json!({ "template": "areas", "name": format!("{name} (new)") }),
@@ -449,7 +503,7 @@ fn refill(host: &mut Host, name: &str, ring: &[[f64; 2]], lang: Lang) -> Result<
         json!({ "layer": made.clone(), "geometry": { "type": "Polygon", "coordinates": [ring] } }),
     )?;
     // The old layer goes last: a failure above leaves the area as it was.
-    if present(host, name)?.is_some() {
+    if replace {
         host.call("layer.remove", json!({ "layer": [name] }))?;
     }
     host.call("layer.rename", json!({ "layer": made, "name": name }))?;
@@ -458,7 +512,8 @@ fn refill(host: &mut Host, name: &str, ring: &[[f64; 2]], lang: Lang) -> Result<
 
 /// Replaces the drawn shape with its bounding box, so the layer shows the ground the model covers.
 pub fn snap(host: &mut Host, name: &str, box_lon: [f64; 4], lang: Lang) -> Result<(), String> {
-    refill(host, name, &ring(box_lon), lang)
+    let replace = present(host, name)?.is_some();
+    refill(host, name, &ring(box_lon), lang, replace)
 }
 
 /// A closed ring around a `[west, south, east, north]` box.

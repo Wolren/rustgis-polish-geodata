@@ -91,25 +91,33 @@ pub fn geocode_csv(request: &Value, lang: Lang) -> Result<Value, String> {
         return Err(text::csv_empty(lang, &name));
     }
     let total = rows.len().min(limit);
+    // Four requests in flight: each address is independent, and GUGiK takes seconds each.
+    let done = std::sync::atomic::AtomicUsize::new(0);
+    let located = crate::http::in_parallel(total, 4, |index| {
+        let (address, extra) = &rows[index];
+        let answer = locate(address, lang).ok().map(|(lon, lat, mut properties)| {
+            properties.insert("adres".into(), json!(address));
+            for (key, value) in extra {
+                properties.insert(key.clone(), value.clone());
+            }
+            json!({
+                "type": "Feature",
+                "geometry": { "type": "Point", "coordinates": [lon, lat] },
+                "properties": Value::Object(properties),
+            })
+        });
+        let seen = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        if seen % 25 == 0 {
+            host::progress_line(&text::csv_progress(lang, seen, total));
+        }
+        answer
+    });
     let mut features = Vec::new();
     let mut failed = 0usize;
-    for (index, (address, extra)) in rows.iter().take(total).enumerate() {
-        match locate(address, lang) {
-            Ok((lon, lat, mut properties)) => {
-                properties.insert("adres".into(), json!(address));
-                for (key, value) in extra {
-                    properties.insert(key.clone(), value.clone());
-                }
-                features.push(json!({
-                    "type": "Feature",
-                    "geometry": { "type": "Point", "coordinates": [lon, lat] },
-                    "properties": Value::Object(properties),
-                }));
-            }
-            Err(_) => failed += 1,
-        }
-        if index % 25 == 24 {
-            host::progress_line(&text::csv_progress(lang, index + 1, total));
+    for feature in located {
+        match feature {
+            Some(feature) => features.push(feature),
+            None => failed += 1,
         }
     }
     if features.is_empty() {

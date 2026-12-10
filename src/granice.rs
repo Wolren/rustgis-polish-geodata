@@ -182,10 +182,11 @@ pub fn levels(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, Str
         Some(pattern) => text::typed_layer(lang, label, pattern, "poziom"),
         None => text::typed_layer(lang, label, &scope, "poziom"),
     };
+    // The rows just added, before the host renames anything: no second listing to count them.
+    let mut total = kept.len();
     host.add_layer(&name, json!({ "type": "FeatureCollection", "features": kept }))?;
 
     // A unit scope cuts the box result to the unit, as every guided download does.
-    let mut total = kept_count(&name, host);
     if !whole_country && !area_name.is_empty() {
         if let Ok(answer) = crate::clip::to_area(host, &name, &area_name, lang) {
             total = answer
@@ -582,20 +583,6 @@ fn panel_pick(request: &Value) -> Option<String> {
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(str::to_string)
-}
-
-/// The rows the layer holds now, for the message.
-fn kept_count(name: &str, host: &mut Host) -> usize {
-    host.call("host.layers", json!({}))
-        .ok()
-        .and_then(|answer| answer.as_array().cloned())
-        .and_then(|layers| {
-            layers
-                .iter()
-                .find(|layer| layer.get("name").and_then(Value::as_str) == Some(name))
-                .and_then(|layer| layer.get("features").and_then(Value::as_u64))
-        })
-        .unwrap_or(0) as usize
 }
 
 /// The unit code a boundary row carries, which nests children under a parent.

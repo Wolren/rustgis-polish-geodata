@@ -26,11 +26,12 @@ const DOWNLOAD_TOOLS: &[(&str, &str, &str)] = &[
 /// The manifest's id: the host prefixes a tool id with it.
 
 /// Copies the panel's state into a command's answer, so the pane shows what the command changed.
-pub fn attach(answer: &mut Value, state: Value) {
-    let (Some(fields), Some(panel)) = (answer.as_object_mut(), state.get("panel")) else {
+pub fn attach(answer: &mut Value, mut state: Value) {
+    let panel = state.as_object_mut().and_then(|state| state.remove("panel"));
+    let (Some(fields), Some(panel)) = (answer.as_object_mut(), panel) else {
         return;
     };
-    fields.insert("panel".to_string(), panel.clone());
+    fields.insert("panel".to_string(), panel);
 }
 
 /// The panel's ask mark and clip settings, as the widgets name them.
@@ -103,13 +104,9 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
     };
     let list = clip::layers(host, lang)?;
 
-    let named = |layer: &Value| {
-        layer
-            .get("name")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string()
-    };
+    fn named(layer: &Value) -> &str {
+        layer.get("name").and_then(Value::as_str).unwrap_or_default()
+    }
     let features_of = |layer: &Value| layer.get("features").and_then(Value::as_i64).unwrap_or(0);
     let polygon = |layer: &Value| {
         layer
@@ -131,7 +128,7 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
     let mut nodes: Vec<Value> = list
         .iter()
         .filter(|layer| polygon(layer))
-        .filter(|layer| features_of(layer) > 0 || area.as_deref() == Some(named(layer).as_str()))
+        .filter(|layer| features_of(layer) > 0 || area.as_deref() == Some(named(layer)))
         .map(|layer| json!({ "id": named(layer), "label": named(layer), "count": features_of(layer) }))
         .collect();
     nodes.sort_by_key(|node| node["label"].as_str().unwrap_or_default().to_lowercase());
@@ -139,7 +136,7 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
 
     let others = list
         .iter()
-        .filter(|layer| !text::AREA_LAYERS.contains(&named(layer).as_str()))
+        .filter(|layer| !text::AREA_LAYERS.contains(&named(layer)))
         .filter(|layer| layer.get("raster").and_then(Value::as_bool) != Some(true))
         .filter(|layer| features_of(layer) > 0)
         .count();
@@ -173,7 +170,7 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
         json!({ "nodes": nodes, "enabled": has_nodes }),
     );
     items.insert("mapa".into(), json!({ "nodes": map_nodes(lang) }));
-    items.insert("unit".into(), json!({ "nodes": crate::jednostki::nodes(lang) }));
+    items.insert("unit".into(), json!({ "nodes": unit_nodes(lang) }));
     let chosen_unit = request
         .get("panel")
         .and_then(|panel| panel.get("values"))
@@ -232,8 +229,13 @@ pub fn state(host: &mut Host, lang: Lang, request: &Value) -> Result<Value, Stri
 /// Adds the map or the dataset the panel's list holds, as `v:` and `d:` rows name them.
 pub fn mapa(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
     let row = picked(request).ok_or_else(|| text::map_missing(lang))?;
-    // A folder is a row too, and choosing one adds nothing: say what to pick instead of failing.
-    if let Some(label) = folder_of(&row, lang) {
+    // A leaf id carries a prefix, so only a row that may be a folder builds the whole tree.
+    let folder = if row.starts_with("v:") || row.starts_with("d:") || row.starts_with("e:") {
+        None
+    } else {
+        folder_of(&row, lang)
+    };
+    if let Some(label) = folder {
         let note = text::map_folder(lang, &label);
         host.notify(&note);
         return Ok(json!({ "folder": row, "note": note }));
@@ -314,7 +316,19 @@ fn download(host: &mut Host, tool: &str, dataset: &str, lang: Lang) -> Result<Va
 
 
 /// The panel's map list: every map under Podkłady, every downloadable dataset under Pobieranie.
+///
+/// Built once per language, then copied: fourteen commands answer with it and few change it.
 fn map_nodes(lang: Lang) -> Value {
+    static EN: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    static PL: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    let cached = match lang {
+        Lang::En => &EN,
+        Lang::Pl => &PL,
+    };
+    cached.get_or_init(|| build_map_nodes(lang)).clone()
+}
+
+fn build_map_nodes(lang: Lang) -> Value {
     let [maps, downloads, register] = text::map_roots(lang);
     json!([
         { "id": "podklady", "label": maps, "children": map_leaves(lang) },
@@ -351,6 +365,12 @@ fn map_leaves(lang: Lang) -> Vec<Value> {
             .map(|coverage| leaf(&format!("v:{}", coverage.cmd), &coverage.label)),
     );
     leaves
+}
+
+/// The unit tree under the panel's picker, built once: it reads the same in both languages.
+fn unit_nodes(lang: Lang) -> Value {
+    static NODES: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    NODES.get_or_init(|| crate::jednostki::nodes(lang)).clone()
 }
 
 /// One folder per download tool, each leaf `d:<tool>:<dataset>` labelled as the tool's choice names it.

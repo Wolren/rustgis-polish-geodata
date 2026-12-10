@@ -75,7 +75,7 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
   jest 25 razy mniejsza, a szacunek zgadza się z tym, co wysyła usługa.
 - Ustawienia panelu (próg i przycinanie do jednostki) idą do `host.settings`, więc aktualizacja je
   trzyma, a odinstalowanie kasuje. Każda komenda kopiuje je do cache, skąd czyta je narzędzie.
-- 218 testów (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
+- 222 testów (1 ignorowany), e2e na żywym RustGIS: 25/25 (WCS, obszar, cache, odmowy).
 - CI na Ubuntu, macOS i Windows: testy, manifest, README, pakowanie. Paczka zawiera binarkę Windows
   i Linux (cross-build zig); macOS czeka na SDK.
 

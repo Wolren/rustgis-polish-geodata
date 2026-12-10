@@ -139,9 +139,9 @@ pub fn query(params: &Value, lang: Lang) -> Result<Value, String> {
     let _ = lang;
 
     let matches = |entry: &Registered| {
-        let name = format!("{} {} {}", entry.name, entry.institution, entry.unit).to_lowercase();
         let mut keep = true;
         if let Some(word) = &word {
+            let name = format!("{} {} {}", entry.name, entry.institution, entry.unit).to_lowercase();
             keep &= name.contains(word.as_str());
         }
         if let Some(institution) = &institution {
@@ -312,11 +312,12 @@ pub fn update(params: &Value, lang: Lang) -> Result<Value, String> {
     host::progress_line(&text::register_reading(lang));
 
     let body = http::fetch("https://integracja.gugik.gov.pl/eziudp/api.php?format=json", 120, lang)?;
-    let register: Value = serde_json::from_str(&body).map_err(|_| text::eziudp_unreadable(lang))?;
+    let mut register: Value = serde_json::from_str(&body).map_err(|_| text::eziudp_unreadable(lang))?;
+    // Taken out of the parsed value: the register can be nine megabytes, and nothing else reads it.
     let rows: Vec<Value> = register
-        .get("data")
-        .and_then(Value::as_array)
-        .cloned()
+        .get_mut("data")
+        .and_then(Value::as_array_mut)
+        .map(std::mem::take)
         .unwrap_or_default();
     host::progress_line(&text::register_rows(lang, rows.len()));
 
@@ -369,14 +370,11 @@ pub fn update(params: &Value, lang: Lang) -> Result<Value, String> {
 
     let mut kept: Vec<Value> = all().iter().map(entry_to_value).collect();
     kept.extend(entries.iter().filter(|entry| entry.proven).map(entry_value));
-    kept.sort_by(|a, b| {
-        let key = |value: &Value| {
-            (
-                value["institution"].as_str().unwrap_or("").to_lowercase(),
-                value["name"].as_str().unwrap_or("").to_lowercase(),
-            )
-        };
-        key(a).cmp(&key(b))
+    kept.sort_by_cached_key(|value| {
+        (
+            value["institution"].as_str().unwrap_or("").to_lowercase(),
+            value["name"].as_str().unwrap_or("").to_lowercase(),
+        )
     });
     kept.dedup_by(|a, b| a["url"] == b["url"] && a["layer"] == b["layer"]);
 

@@ -125,10 +125,11 @@ pub fn fetch(
     if download.features.is_empty() && download.failed == 0 && !filtered {
         // The address and street service answers an empty collection outside the national grid.
         let grid = area.and_then(|collection| filter::polygon_filter_grid(layer, collection).ok());
-        if let Ok(retry) = gather(layer, bbox, grid.as_deref(), report, lang, Srs::Grid, limit) {
-            if !retry.features.is_empty() {
-                download = retry;
-            }
+        match gather(layer, bbox, grid.as_deref(), report, lang, Srs::Grid, limit) {
+            Ok(retry) if !retry.features.is_empty() => download = retry,
+            Ok(_) => {}
+            // The first attempt already said the collection was empty: keep this reason too.
+            Err(error) => report(&error),
         }
     }
     download.fallback = fallback;

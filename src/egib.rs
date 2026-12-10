@@ -82,11 +82,16 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
     let collection = download.features;
     let bytes = download.bytes;
     let stopped = download.stopped;
+    let failed = download.failed;
+    let first_error = download.first_error;
 
     let name = text::egib_layer(lang, &county);
     let geojson = json!({ "type": "FeatureCollection", "features": collection });
     host.add_layer(&name, geojson)?;
     host.notify(&text::egib_added(lang, &name, collection.len(), &county));
+    if failed > 0 {
+        host.notify(&text::egib_pages_failed(lang, failed));
+    }
     if stopped {
         host.notify(&text::download_stopped_at(lang, &name, bytes as f64 / 1e6, limit as f64 / 1e6));
     }
@@ -97,6 +102,8 @@ pub fn from_area(host: &mut Host, params: &Value, lang: Lang) -> Result<Value, S
         "types": types,
         "features": collection.len(),
         "stopped": stopped,
+        "failed": failed,
+        "first_error": first_error,
         "service": service.url,
     }))
 }
@@ -533,6 +540,9 @@ fn page_url_v1(
 }
 
 /// A page of one type: WFS 2.0.0 first, then 1.1.0, because register servers vary.
+///
+/// `v2` remembers which version the service took: a 1.1-only county would pay a refused request
+/// for every page of the run otherwise.
 fn fetch_page(
     url: &str,
     type_name: &str,
@@ -542,15 +552,33 @@ fn fetch_page(
     lang: Lang,
     lat_first: bool,
     sort: Option<&str>,
+    v2: &std::sync::atomic::AtomicBool,
 ) -> Result<String, String> {
+    use std::sync::atomic::Ordering;
+    if !v2.load(Ordering::Relaxed) {
+        return http::fetch(&page_url_v1(url, type_name, box_lon, count, start, lat_first, sort), 110, lang);
+    }
     match http::fetch(&page_url(url, type_name, box_lon, count, start, lat_first, sort), 110, lang) {
         // An exception is a 200 with a report in it, so it counts as a failed try.
         Ok(body) if !exception_body(&body) => Ok(body),
-        _ => http::fetch(
-            &page_url_v1(url, type_name, box_lon, count, start, lat_first, sort),
-            110,
-            lang,
-        ),
+        Ok(_) => {
+            // A report is the service refusing 2.0.0: the rest of the run goes to 1.1.0.
+            v2.store(false, Ordering::Relaxed);
+            http::fetch(
+                &page_url_v1(url, type_name, box_lon, count, start, lat_first, sort),
+                110,
+                lang,
+            )
+        }
+        Err(error) => {
+            // A dropped connection says nothing about the version: try 1.1.0, keep 2.0.0.
+            http::fetch(
+                &page_url_v1(url, type_name, box_lon, count, start, lat_first, sort),
+                110,
+                lang,
+            )
+            .map_err(|_| error)
+        }
     }
 }
 
@@ -566,6 +594,10 @@ struct Download {
     stopped: bool,
     /// A page came in the grid order, which the reader had to swap: said once.
     grid: bool,
+    /// Pages that never answered after their retry, so the layer is short of their features.
+    failed: usize,
+    /// Why the first of them failed, kept for the answer.
+    first_error: Option<String>,
 }
 
 /// Downloads every page of `types` from one service, four requests in flight.
@@ -585,18 +617,20 @@ fn collect(
     empty: String,
     lang: Lang,
 ) -> Result<Download, String> {
-    let mut download = Download { features: Vec::new(), bytes: 0, stopped: false, grid: false };
+    let mut download = Download { features: Vec::new(), bytes: 0, stopped: false, grid: false, failed: 0, first_error: None };
+    // Which WFS version the service takes, learnt on the first page and kept for the run.
+    let v2 = std::sync::atomic::AtomicBool::new(true);
     for type_name in types {
         let sort = sort_key(url, type_name, lang);
         let mut lat_first = false;
         // The first page goes alone: it settles the box order and estimates the whole run.
-        let mut body = fetch_page(url, type_name, box_lon, PAGE, 0, lang, lat_first, sort.as_deref())?;
-        let mut rows = gml::parse_features(&body, false, lang)?;
+        let mut body = fetch_page(url, type_name, box_lon, PAGE, 0, lang, lat_first, sort.as_deref(), &v2)?;
+        let mut rows = gml::parse_features_stream(body.as_bytes(), false, lang)?;
         if rows.is_empty() {
             // A WFS-compliant server wants the box as latitude then longitude: ask again that way.
             lat_first = true;
-            body = fetch_page(url, type_name, box_lon, PAGE, 0, lang, lat_first, sort.as_deref())?;
-            rows = gml::parse_features(&body, false, lang)?;
+            body = fetch_page(url, type_name, box_lon, PAGE, 0, lang, lat_first, sort.as_deref(), &v2)?;
+            rows = gml::parse_features_stream(body.as_bytes(), false, lang)?;
         }
         download.bytes += body.len() as u64;
         // A known count bounds the batch; without one a short page ends the run.
@@ -623,10 +657,28 @@ fn collect(
             if starts.is_empty() {
                 break;
             }
-            let pages = fetch_pages(url, type_name, box_lon, PAGE, &starts, lang, lat_first, sort.as_deref());
+            let pages = fetch_pages(url, type_name, box_lon, PAGE, &starts, lang, lat_first, sort.as_deref(), &v2);
             for (offset, page_bytes, page) in pages {
                 download.bytes += page_bytes;
-                let mut rows = page?;
+                let mut rows = match page {
+                    Ok(rows) => rows,
+                    Err(error) => {
+                        // One dropped page costs its features, not the pages read before it.
+                        let retry =
+                            fetch_pages(url, type_name, box_lon, PAGE, &[offset], lang, lat_first, sort.as_deref(), &v2);
+                        match retry.into_iter().next() {
+                            Some((_, bytes, Ok(rows))) => {
+                                download.bytes += bytes;
+                                rows
+                            }
+                            _ => {
+                                download.failed += 1;
+                                download.first_error.get_or_insert(error);
+                                continue;
+                            }
+                        }
+                    }
+                };
                 let got = rows.len();
                 absorb(&mut download, host, &mut rows, box_lon, grid_label, lang);
                 start = offset + got;
@@ -683,16 +735,17 @@ fn fetch_pages(
     lang: Lang,
     lat_first: bool,
     sort: Option<&str>,
+    v2: &std::sync::atomic::AtomicBool,
 ) -> Vec<(usize, u64, Result<Vec<Value>, String>)> {
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::scope(|scope| {
         for &offset in starts {
             let sender = sender.clone();
             scope.spawn(move || {
-                let answered = fetch_page(url, type_name, box_lon, page, offset, lang, lat_first, sort)
+                let answered = fetch_page(url, type_name, box_lon, page, offset, lang, lat_first, sort, v2)
                     .and_then(|body| {
                         let size = body.len() as u64;
-                        gml::parse_features(&body, false, lang).map(|rows| (size, rows))
+                        gml::parse_features_stream(body.as_bytes(), false, lang).map(|rows| (size, rows))
                     });
                 let _ = sender.send(match answered {
                     Ok((size, rows)) => (offset, size, Ok(rows)),
@@ -806,15 +859,17 @@ pub(crate) fn page_url(
 pub(crate) fn lon_lat_bounds(features: &[Value]) -> Option<[f64; 4]> {
     let mut extent = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
     let mut any = false;
+    let mut points: Vec<[f64; 2]> = Vec::new();
     for feature in features {
-        let geometry = feature.get("geometry")?;
-        let mut points: Vec<[f64; 2]> = Vec::new();
+        // One feature without a geometry says nothing: the rest still make the box.
+        let Some(geometry) = feature.get("geometry") else { continue };
+        points.clear();
         crate::obszar::collect_points(geometry, &mut points, 0);
-        for [lon, lat] in points {
-            extent[0] = extent[0].min(lon);
-            extent[1] = extent[1].min(lat);
-            extent[2] = extent[2].max(lon);
-            extent[3] = extent[3].max(lat);
+        for [lon, lat] in &points {
+            extent[0] = extent[0].min(*lon);
+            extent[1] = extent[1].min(*lat);
+            extent[2] = extent[2].max(*lon);
+            extent[3] = extent[3].max(*lat);
             any = true;
         }
     }

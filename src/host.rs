@@ -42,12 +42,13 @@ impl Host {
         if read == 0 {
             return Err(text::host_closed(self.lang));
         }
-        let reply: Value = serde_json::from_str(line.trim())
+        let mut reply: Value = serde_json::from_str(line.trim())
             .map_err(|e| text::host_unreadable_reply(self.lang, &e.to_string()))?;
         if let Some(error) = reply.get("error") {
             return Err(error.as_str().unwrap_or(text::host_reported_error(self.lang)).to_string());
         }
-        reply.get("ok").cloned().ok_or_else(|| text::host_no_answer(self.lang))
+        // Taken, not copied: a layer list can be megabytes, and the caller is its only owner.
+        reply.get_mut("ok").map(Value::take).ok_or_else(|| text::host_no_answer(self.lang))
     }
 
     /// Shows a message in the status bar. Never fails the command.

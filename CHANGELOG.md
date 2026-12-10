@@ -19,6 +19,27 @@
 - **Layers read in place**: a whole-layer read of a layer RustGIS reads in place (`streamed`) is
   refused with a message that names it, because only its last view is in memory; a selection on it
   is still read.
+### Speed and efficiency
+
+- **County download**: the run remembers which WFS version a service takes, so a 1.1-only
+  service no longer pays a refused 2.0.0 request for every page, and a dropped page is retried
+  once and counted instead of ending the run; the answer carries `failed` and `first_error`.
+- **GML**: every downloader parses its pages as a stream (county EGiB and PRG too), so a 42 MB
+  page never becomes a whole element tree; an element name is copied once, an element's
+  attributes are walked once, a ring keeps no second vector of every number, a multi-line
+  member parses its coordinates once, and `featureMembers` reads the same in both readers. The
+  tree reader stays as the stream's test reference.
+- **Host round trips**: a command reads the layer list once instead of three to five times (the
+  area commands, Clip to layer), a host answer is taken instead of copied, and the panel's map
+  and unit trees are built once per process.
+- **Settings**: the file is read once per process, not five or six times per command.
+- **CSV lookups**: the address geocoder and the parcel checker send four requests at a time and
+  keep the row order. Measured on 2026-12-10, six rows each: 0.6 s for UUG, 1.2 s for ULDK.
+- **Downloads**: a refused HTTP status is not retried (a 404 answers the same again).
+- Smaller ones: the area box is folded while walking a shape, the register update moves its
+  answer instead of copying it, a search with no text filter builds no lowercase name per entry,
+  the boundary filter counts the rows it added instead of listing the map again, and a failed
+  page or style now says why in the answer.
 ## 0.3.1 - 2026-11-28
 
 ### Changed

@@ -108,15 +108,11 @@ pub struct Boundary {
 ///
 /// A polygon layer with a selection is copied into a temporary layer first, so the cut follows
 /// the shapes the user picked rather than everything the layer holds.
-pub fn boundary(host: &mut Host, named: Option<&str>, lang: Lang) -> Result<Boundary, String> {
+pub fn boundary(host: &mut Host, named: Option<&str>, list: &[Value], lang: Lang) -> Result<Boundary, String> {
     let layer = match named.map(str::trim).filter(|name| !name.is_empty()) {
         Some(name) => name.to_string(),
-        None => {
-            let list = layers(host, lang)?;
-            area_in(&list).ok_or_else(|| text::clip_no_boundary(lang))?
-        }
+        None => area_in(list).ok_or_else(|| text::clip_no_boundary(lang))?,
     };
-    let list = layers(host, lang)?;
     let found = list
         .iter()
         .find(|entry| entry.get("name").and_then(Value::as_str) == Some(layer.as_str()))
@@ -126,19 +122,17 @@ pub fn boundary(host: &mut Host, named: Option<&str>, lang: Lang) -> Result<Boun
     let selected = found.get("selected").and_then(Value::as_i64).unwrap_or(0);
     if selected > 0 {
         // The layer's own system, so a selected boundary is copied exactly as it is held.
-        if let Ok(answer) =
-            host.call("host.features", json!({ "layer": layer, "selected": true, "crs": "layer" }))
-        {
-            if let Some(features) = answer.get("features") {
-                let mut collection = json!({ "type": "FeatureCollection", "features": features });
-                // `host.addLayer` reads the crs member back, so the copy keeps the system it came in.
-                if let Some(crs) = answer.get("crs") {
-                    collection["crs"] = crs.clone();
-                }
-                let temporary = text::clip_boundary_layer(lang);
-                host.add_layer(&temporary, collection)?;
-                return Ok(Boundary { layer: temporary, temporary: true, from_view });
+        let answer =
+            host.call("host.features", json!({ "layer": layer, "selected": true, "crs": "layer" }))?;
+        if let Some(features) = answer.get("features") {
+            let mut collection = json!({ "type": "FeatureCollection", "features": features });
+            // `host.addLayer` reads the crs member back, so the copy keeps the system it came in.
+            if let Some(crs) = answer.get("crs") {
+                collection["crs"] = crs.clone();
             }
+            let temporary = text::clip_boundary_layer(lang);
+            host.add_layer(&temporary, collection)?;
+            return Ok(Boundary { layer: temporary, temporary: true, from_view });
         }
     }
     Ok(Boundary { layer, temporary: false, from_view })
@@ -148,7 +142,8 @@ pub fn boundary(host: &mut Host, named: Option<&str>, lang: Lang) -> Result<Boun
 pub fn cut(host: &mut Host, request: &Value, lang: Lang) -> Result<Value, String> {
     let list = layers(host, lang)?;
     let (layer, named) = plan(&list, request);
-    let boundary = boundary(host, named.as_deref(), lang)?;
+    // The list read once serves both the plan and the boundary: the host sends every layer whole.
+    let boundary = boundary(host, named.as_deref(), &list, lang)?;
     let layer = layer.ok_or_else(|| text::nothing_to_clip(lang))?;
     if layer == boundary.layer {
         return Err(text::clip_same(lang, &layer));

@@ -2229,6 +2229,15 @@ pub fn egib_added(lang: Lang, layer: &str, count: usize, county: &str) -> String
     )
 }
 
+/// Pages that never answered, so the county layer is short of their features.
+pub fn egib_pages_failed(lang: Lang, count: usize) -> String {
+    pick!(
+        lang,
+        format!("{count} page(s) did not answer after a retry: the layer is short of their features"),
+        format!("{count} stron nie odpowiedziało po ponowieniu: warstwa nie ma ich obiektów")
+    )
+}
+
 /// The CSV geocoder got no file.
 pub fn csv_needs_file(lang: Lang) -> String {
     pick!(

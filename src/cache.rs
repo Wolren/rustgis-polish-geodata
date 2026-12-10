@@ -61,6 +61,7 @@ pub fn register_file() -> PathBuf {
 }
 
 /// The panel's choices, kept in RustGIS's own plugin settings and mirrored beside the cache.
+#[derive(Clone)]
 pub struct Settings {
     /// The size a run is confirmed above, in megabytes.
     pub ask_mb: i64,
@@ -141,19 +142,31 @@ pub fn settings_file() -> PathBuf {
     root().join("settings.json")
 }
 
+/// The settings as last read or written in this process: one command reads them many times.
+static SETTINGS: std::sync::Mutex<Option<Settings>> = std::sync::Mutex::new(None);
+
+fn held_settings() -> std::sync::MutexGuard<'static, Option<Settings>> {
+    SETTINGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// The stored settings: the file's own values, the defaults for anything it lacks or garbles.
 pub fn settings() -> Settings {
-    let Ok(text) = fs::read_to_string(settings_file()) else {
-        return Settings::default();
-    };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
-        return Settings::default();
-    };
-    Settings::of(&value)
+    if let Some(settings) = held_settings().as_ref() {
+        return settings.clone();
+    }
+    let settings = fs::read_to_string(settings_file())
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .map(|value| Settings::of(&value))
+        .unwrap_or_default();
+    *held_settings() = Some(settings.clone());
+    settings
 }
 
 /// Writes the settings into the file, leaving the scope a run remembered beside them.
 pub fn remember_settings(settings: &Settings) {
+    // The file is a mirror of the host's store: this process now knows the newest values.
+    *held_settings() = Some(settings.clone());
     let mut value: serde_json::Value = fs::read_to_string(settings_file())
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())

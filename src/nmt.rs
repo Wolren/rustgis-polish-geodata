@@ -15,6 +15,7 @@ use crate::http;
 use crate::obszar;
 use crate::text::{self, Lang};
 use serde_json::{json, Value};
+use std::io::BufRead;
 use std::path::Path;
 
 const TERRAIN_ASCII: &str =
@@ -178,14 +179,16 @@ fn add_asking(
     // A GeoTIFF still on its way is not on the map, so there is nothing to shade yet.
     let mut heights = None;
     let mut terrain = false;
+    let mut style_error = None;
     let styled = if pending {
         false
     } else {
-        let shaded = apply_look(host, &name, look, relief.as_deref()).is_ok();
+        let shaded = apply_look(host, &name, look, relief.as_deref());
+        style_error = shaded.as_ref().err().cloned();
         // Styling draws the heights; the terrain call is what lets a tilted scene stand on them.
         heights = height_range(host, &name);
         terrain = set_terrain(host, &name, request);
-        shaded
+        shaded.is_ok()
     };
     // The map's credit line and every export name where a raster came from.
     if !pending {
@@ -223,6 +226,7 @@ fn add_asking(
         "box": [x0, y0, x0 + i64::from(width), y0 + i64::from(height)],
         "megabytes": megabytes.round(),
         "styled": styled,
+        "style_error": style_error,
         "pending": pending,
         "look": look.name(),
         "relief": relief,
@@ -387,12 +391,13 @@ pub fn download(request: &Value, lang: Lang) -> Result<Value, String> {
         .get("layers")
         .and_then(|layers| layers.get(named))
         .ok_or_else(|| text::area_not_passed(lang, named))?;
-    let features: Vec<Value> = collection
+    // A slice of the request: the features are only measured, never kept.
+    let features: &[Value] = collection
         .get("features")
         .and_then(Value::as_array)
-        .cloned()
+        .map(Vec::as_slice)
         .unwrap_or_default();
-    let boxes = envelopes(&features).ok_or_else(|| text::area_no_geometry(lang, named))?;
+    let boxes = envelopes(features).ok_or_else(|| text::area_no_geometry(lang, named))?;
     // A world box has no GUGiK grid, and its metres saturate the width: stop before the estimate.
     let centre = (
         (boxes.lon[0] + boxes.lon[2]) / 2.0,
@@ -728,6 +733,7 @@ pub(crate) fn covers_its_box(features: &[Value], box_lon: [f64; 4]) -> bool {
     let [west, south, east, north] = box_lon;
     let corners = [[west, south], [east, south], [east, north], [west, north]];
     let mut points: Vec<[f64; 2]> = Vec::new();
+    let mut more = false;
     for feature in features {
         let Some(coordinates) = feature
             .get("geometry")
@@ -737,12 +743,19 @@ pub(crate) fn covers_its_box(features: &[Value], box_lon: [f64; 4]) -> bool {
         };
         walk(coordinates, &mut |lon, lat| {
             let point = [(lon * 1e7).round() / 1e7, (lat * 1e7).round() / 1e7];
-            if !points.contains(&point) {
-                points.push(point);
+            if points.contains(&point) {
+                return;
             }
+            // A fifth distinct vertex settles it: no scan per vertex of a long boundary ring.
+            if points.len() == 4 {
+                more = true;
+                return;
+            }
+            points.push(point);
         });
     }
-    points.len() == 4
+    !more
+        && points.len() == 4
         && corners.iter().all(|corner| {
             let corner = [
                 (corner[0] * 1e7).round() / 1e7,
@@ -856,10 +869,12 @@ pub fn url_at(kind: Kind, x0: i64, y0: i64, width: u32, height: u32, cell: u32) 
 
 /// The columns and rows an ASCII grid's own header names.
 fn grid_counts(path: &Path) -> Option<(u32, u32)> {
-    let head = std::fs::read_to_string(path).ok()?;
+    // The header is the first lines: a grid of millions of cells need not be read to count them.
+    let file = std::fs::File::open(path).ok()?;
     let mut columns = None;
     let mut rows = None;
-    for line in head.lines().take(8) {
+    for line in std::io::BufReader::new(file).lines().take(8) {
+        let line = line.ok()?;
         let mut parts = line.split_whitespace();
         match parts.next()?.to_ascii_lowercase().as_str() {
             "ncols" => columns = parts.next()?.parse().ok(),

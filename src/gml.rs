@@ -32,13 +32,15 @@ impl Node {
     }
 }
 
-/// Why a GML document could not be read as a tree.
+/// Why a GML document could not be read as a tree: the tree reader is the stream's reference.
+#[cfg(test)]
 enum TreeError {
     Xml(String),
     Unterminated,
 }
 
 /// Builds the element tree, and refuses a document that stops with an element still open.
+#[cfg(test)]
 fn parse_tree(xml: &str) -> Result<Vec<Node>, TreeError> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(false);
@@ -50,24 +52,20 @@ fn parse_tree(xml: &str) -> Result<Vec<Node>, TreeError> {
             .map_err(|e| TreeError::Xml(e.to_string()))?
         {
             Event::Start(e) => {
-                let id = gml_id(&e);
-                let dimension = srs_dimension(&e);
-                let name = e.local_name().as_ref().to_vec();
-                stack.push(Node::new(&name, id, dimension));
+                let (id, dimension) = id_and_dimension(&e);
+                stack.push(Node::new(e.local_name().as_ref(), id, dimension));
             }
             Event::Empty(e) => {
-                let id = gml_id(&e);
-                let dimension = srs_dimension(&e);
-                let name = e.local_name().as_ref().to_vec();
-                push_node(&mut stack, &mut roots, Node::new(&name, id, dimension));
+                let (id, dimension) = id_and_dimension(&e);
+                push_node(&mut stack, &mut roots, Node::new(e.local_name().as_ref(), id, dimension));
             }
             Event::Text(t) => {
                 if let Some(top) = stack.last_mut() {
-                    let text = t
-                        .unescape()
-                        .map(|c| c.into_owned())
-                        .unwrap_or_else(|_| String::from_utf8_lossy(&t).into_owned());
-                    top.text.push_str(&text);
+                    // A borrowed run is pushed as it is: only an escape or bad UTF-8 copies.
+                    match t.unescape() {
+                        Ok(text) => top.text.push_str(&text),
+                        Err(_) => top.text.push_str(&String::from_utf8_lossy(&t)),
+                    }
                 }
             }
             Event::CData(t) => {
@@ -91,23 +89,19 @@ fn parse_tree(xml: &str) -> Result<Vec<Node>, TreeError> {
     Ok(roots)
 }
 
-fn gml_id(e: &quick_xml::events::BytesStart<'_>) -> Option<String> {
+/// The `gml:id` and the `srsDimension` of an element, in one pass over its attributes.
+fn id_and_dimension(e: &quick_xml::events::BytesStart<'_>) -> (Option<String>, Option<usize>) {
+    let (mut id, mut dimension) = (None, None);
     for attr in e.attributes().flatten() {
-        if attr.key.local_name().as_ref() == b"id" {
-            return attr.unescape_value().ok().map(|v| v.into_owned());
+        match attr.key.local_name().as_ref() {
+            b"id" => id = attr.unescape_value().ok().map(|v| v.into_owned()),
+            b"srsDimension" => {
+                dimension = attr.unescape_value().ok().and_then(|v| v.trim().parse().ok())
+            }
+            _ => {}
         }
     }
-    None
-}
-
-/// The `srsDimension` an element states for its coordinate list, when it states one.
-fn srs_dimension(e: &quick_xml::events::BytesStart<'_>) -> Option<usize> {
-    for attr in e.attributes().flatten() {
-        if attr.key.local_name().as_ref() == b"srsDimension" {
-            return attr.unescape_value().ok()?.trim().parse().ok();
-        }
-    }
-    None
+    (id, dimension)
 }
 
 fn push_node(stack: &mut [Node], roots: &mut Vec<Node>, node: Node) {
@@ -117,22 +111,21 @@ fn push_node(stack: &mut [Node], roots: &mut Vec<Node>, node: Node) {
     }
 }
 
-const GEOMETRIES: &[&str] = &[
-    "Point",
-    "LineString",
-    "LinearRing",
-    "Curve",
-    "Polygon",
-    "Surface",
-    "MultiPoint",
-    "MultiLineString",
-    "MultiCurve",
-    "MultiPolygon",
-    "MultiSurface",
-];
-
 fn is_geometry(name: &str) -> bool {
-    GEOMETRIES.contains(&name)
+    matches!(
+        name,
+        "Point"
+            | "LineString"
+            | "LinearRing"
+            | "Curve"
+            | "Polygon"
+            | "Surface"
+            | "MultiPoint"
+            | "MultiLineString"
+            | "MultiCurve"
+            | "MultiPolygon"
+            | "MultiSurface"
+    )
 }
 
 fn find_geometry(node: &Node) -> Option<&Node> {
@@ -253,22 +246,22 @@ fn coordinates(node: &Node, swap: bool) -> Vec<[f64; 2]> {
             if text.is_empty() {
                 continue;
             }
-            let numbers: Vec<f64> = text
-                .split(|c: char| c.is_whitespace() || c == ',')
-                .filter(|s| !s.is_empty())
-                .filter_map(|s| s.parse::<f64>().ok())
-                .collect();
             let step = found.dimension.unwrap_or(2).max(2);
             let flip = swap && name != "coordinates";
-            let mut out = Vec::with_capacity(numbers.len() / step);
-            let mut i = 0;
-            while i + step <= numbers.len() {
-                out.push(if flip {
-                    [numbers[i + 1], numbers[i]]
-                } else {
-                    [numbers[i], numbers[i + 1]]
-                });
-                i += step;
+            // One point's numbers at a time: a long ring never becomes a second Vec of all of them.
+            let mut point: Vec<f64> = Vec::with_capacity(step);
+            let mut out: Vec<[f64; 2]> = Vec::new();
+            for token in text.split(|c: char| c.is_whitespace() || c == ',') {
+                let Ok(number) = token.parse::<f64>() else { continue };
+                point.push(number);
+                if point.len() == step {
+                    out.push(if flip {
+                        [point[1], point[0]]
+                    } else {
+                        [point[0], point[1]]
+                    });
+                    point.clear();
+                }
             }
             if !out.is_empty() {
                 return out;
@@ -348,10 +341,9 @@ fn geometry(node: &Node, swap: bool) -> Option<Value> {
             for member in &node.children {
                 if matches!(member.name.as_str(), "lineStringMember" | "curveMember") {
                     if let Some(inner) = find_geometry(member) {
-                        if line(inner, swap).len() >= 2 {
-                            lines.push(Value::Array(
-                                line(inner, swap).into_iter().map(Value::from).collect(),
-                            ));
+                        let points = line(inner, swap);
+                        if points.len() >= 2 {
+                            lines.push(Value::Array(points.into_iter().map(Value::from).collect()));
                         }
                     }
                 }
@@ -412,6 +404,7 @@ fn feature(node: &Node, swap: bool) -> Option<Value> {
 ///
 /// The whole document becomes one tree, so every namespace a feature uses is in scope. A
 /// country-wide PRG answer is 40 MB, and the tree is built once for all of it.
+#[cfg(test)]
 pub fn parse_features(xml: &str, swap: bool, lang: Lang) -> Result<Vec<Value>, String> {
     // The whole document is read as one tree, so every namespace a feature uses is in scope.
     let roots = parse_tree(xml).map_err(|e| match e {
@@ -448,21 +441,21 @@ pub fn parse_features_stream<R: std::io::BufRead>(
         buffer.clear();
         match reader.read_event_into(&mut buffer) {
             Ok(Event::Start(e)) => {
-                let name = e.local_name().as_ref().to_vec();
-                stack.push(Node::new(&name, gml_id(&e), srs_dimension(&e)));
+                let (id, dimension) = id_and_dimension(&e);
+                stack.push(Node::new(e.local_name().as_ref(), id, dimension));
             }
             Ok(Event::Empty(e)) => {
-                let name = e.local_name().as_ref().to_vec();
-                let node = Node::new(&name, gml_id(&e), srs_dimension(&e));
+                let (id, dimension) = id_and_dimension(&e);
+                let node = Node::new(e.local_name().as_ref(), id, dimension);
                 push_node(&mut stack, &mut outside, node);
             }
             Ok(Event::Text(t)) => {
                 if let Some(top) = stack.last_mut() {
-                    let text = t
-                        .unescape()
-                        .map(|c| c.into_owned())
-                        .unwrap_or_else(|_| String::from_utf8_lossy(&t).into_owned());
-                    top.text.push_str(&text);
+                    // A borrowed run is pushed as it is: only an escape or bad UTF-8 copies.
+                    match t.unescape() {
+                        Ok(text) => top.text.push_str(&text),
+                        Err(_) => top.text.push_str(&String::from_utf8_lossy(&t)),
+                    }
                 }
             }
             Ok(Event::CData(t)) => {
@@ -500,9 +493,20 @@ pub fn parse_features_stream<R: std::io::BufRead>(
     Ok(features)
 }
 
-/// Whether a finished element is a feature wrapper: WFS 2.0 writes `member`, 1.1.0 `featureMember`.
+/// Whether a finished element is a feature wrapper: `member`, `featureMember` or `featureMembers`.
+///
+/// The same test reads the tree and the stream, so a wrapper one accepts is not kept whole by
+/// the other.
+fn member_word(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    let ends = |word: &[u8]| {
+        bytes.len() >= word.len() && bytes[bytes.len() - word.len()..].eq_ignore_ascii_case(word)
+    };
+    ends(b"member") || ends(b"members")
+}
+
 fn is_member(node: &Node) -> bool {
-    matches!(node.name.as_str(), "member" | "featureMember")
+    member_word(&node.name)
 }
 
 /// The text of the OGC exception the document carries, clipped to one message line.
@@ -549,9 +553,8 @@ fn clip(text: &str, max: usize) -> String {
 
 /// Walks the tree for member wrappers and parses the feature inside each.
 fn collect_members(node: &Node, swap: bool, out: &mut Vec<Value>) {
-    let name = node.name.to_ascii_lowercase();
     // WFS 1.1 writes one `featureMember` per feature; some services pack them in `featureMembers`.
-    if name.ends_with("member") || name.ends_with("members") {
+    if member_word(&node.name) {
         for child in &node.children {
             if let Some(feature) = feature(child, swap) {
                 out.push(feature);
@@ -841,6 +844,25 @@ mod serviced_points {
         let rows = parse_features_stream(std::io::Cursor::new(body.as_bytes()), false, Lang::En).expect("stream");
         assert_eq!(rows.len(), 2, "{rows:?}");
         assert_eq!(rows[0]["properties"]["nazwa"], "Poznań");
+    }
+
+    #[test]
+    fn the_stream_and_the_tree_read_the_same_page() {
+        let page = include_str!("../testdata/kina-point.xml");
+        let tree = parse_features(page, false, Lang::En).expect("tree");
+        let stream = parse_features_stream(page.as_bytes(), false, Lang::En).expect("stream");
+        assert_eq!(tree, stream);
+    }
+
+    #[test]
+    fn a_packed_members_wrapper_keeps_its_features() {
+        let body = r#"<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:ms="http://mapserver.gis.umn.edu/mapserver">
+            <gml:featureMember><ms:dane><gml:Point><gml:pos>16.9 52.4</gml:pos></gml:Point><ms:nazwa>Poznań</ms:nazwa></ms:dane></gml:featureMember>
+            <gml:featureMembers><ms:dane><gml:Point><gml:pos>17.0 52.5</gml:pos></gml:Point><ms:nazwa>Kórnik</ms:nazwa></ms:dane></gml:featureMembers>
+        </wfs:FeatureCollection>"#;
+        let rows = parse_features_stream(std::io::Cursor::new(body.as_bytes()), false, Lang::En).expect("stream");
+        assert_eq!(rows.len(), 2, "{rows:?}");
+        assert_eq!(rows[1]["properties"]["nazwa"], "Kórnik");
     }
 
     #[test]

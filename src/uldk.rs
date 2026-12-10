@@ -106,34 +106,46 @@ pub fn parcels_csv(request: &Value, lang: Lang) -> Result<Value, String> {
         return Err(text::csv_empty(lang, "CSV"));
     }
     let total = rows.len().min(limit);
-    let mut features = Vec::new();
-    let mut missing = Vec::new();
-    for (index, (id, extra)) in rows.iter().take(total).enumerate() {
+    // Four requests in flight: each parcel is independent, and ULDK takes a moment each.
+    let done = std::sync::atomic::AtomicUsize::new(0);
+    let answers = http::in_parallel(total, 4, |index| {
+        let (id, extra) = &rows[index];
         let url = format!("{ULDK}?request=GetParcelById&id={id}&srid=2180&result={FIELDS}");
-        match http::fetch(&url, 20, lang) {
-            Ok(answer) if answer.starts_with('0') => match answer_body(&answer, lang) {
-                Ok((_fields, wkt)) => {
-                    let Some(geometry) = gml::wkt_to_geojson(&wkt, unchanged) else {
-                        missing.push(json!(id));
-                        continue;
-                    };
+        let found = match http::fetch(&url, 20, lang) {
+            Ok(answer) if answer.starts_with('0') => {
+                answer_body(&answer, lang).ok().and_then(|(_fields, wkt)| {
+                    let geometry = gml::wkt_to_geojson(&wkt, unchanged)?;
                     let mut properties = Map::new();
                     properties.insert("id".into(), json!(id));
                     for (key, value) in extra {
                         properties.insert(key.clone(), value.clone());
                     }
-                    features.push(json!({
+                    Some(json!({
                         "type": "Feature",
                         "geometry": geometry,
                         "properties": Value::Object(properties),
-                    }));
-                }
-                Err(_) => missing.push(json!(id)),
-            },
-            _ => missing.push(json!(id)),
+                    }))
+                })
+            }
+            _ => None,
+        };
+        let seen = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        if seen % 20 == 0 {
+            host::progress_line(&text::uldk_progress(lang, seen, total));
         }
-        if index % 20 == 19 {
-            host::progress_line(&text::uldk_progress(lang, index + 1, total));
+        match found {
+            Some(feature) => (Some(feature), None),
+            None => (None, Some(json!(id))),
+        }
+    });
+    let mut features = Vec::new();
+    let mut missing = Vec::new();
+    for (feature, missed) in answers {
+        if let Some(feature) = feature {
+            features.push(feature);
+        }
+        if let Some(missed) = missed {
+            missing.push(missed);
         }
     }
     if features.is_empty() {
