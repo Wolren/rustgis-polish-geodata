@@ -325,6 +325,14 @@ fn short(url: &str) -> &str {
     url.split('?').next().unwrap_or(url)
 }
 
+/// Appends one byte as `%XX`, upper case, without a temporary string per byte.
+pub fn push_escaped(out: &mut String, byte: u8) {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    out.push('%');
+    out.push(HEX[usize::from(byte >> 4)] as char);
+    out.push(HEX[usize::from(byte & 0xF)] as char);
+}
+
 /// Runs `work` for every index with at most `lanes` in flight, answers in index order.
 ///
 /// Each call is an independent request: a slow one holds its lane, not the ones after it.
@@ -366,6 +374,14 @@ mod tests {
         );
         assert_eq!(first_text_line("<html><body>Bad request</body></html>"), "Bad request");
         assert_eq!(first_text_line("  \n\n"), "");
+    }
+
+    #[test]
+    fn an_escaped_byte_is_two_upper_case_digits() {
+        let mut out = String::new();
+        push_escaped(&mut out, b' ');
+        push_escaped(&mut out, 0xAB);
+        assert_eq!(out, "%20%AB");
     }
 
     #[test]

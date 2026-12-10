@@ -42,8 +42,9 @@
   written only in part is dropped instead of being read as a short document next time.
 - Smaller ones: the area box is folded while walking a shape, the register update moves its
   answer instead of copying it, a search with no text filter builds no lowercase name per entry,
-  the boundary filter counts the rows it added instead of listing the map again, and a failed
-  page or style now says why in the answer.
+  the boundary filter counts the rows it added instead of listing the map again, the six URL
+  encoders share one hex escaper instead of a string per escaped byte, and a failed page or style
+  now says why in the answer.
 ## 0.3.1 - 2026-11-28
 
 ### Changed
