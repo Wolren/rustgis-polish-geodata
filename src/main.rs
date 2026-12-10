@@ -203,8 +203,8 @@ fn zoom_poland(host: &mut host::Host, lang: Lang) -> Result<Value, String> {
 
 fn clear_cache(host: &mut host::Host, lang: Lang) -> Result<Value, String> {
     let (answers, answer_bytes) = cache::clear()?;
-    // A downloaded model costs far more than an answer, so one button clears both.
-    let (models, model_bytes) = cache::dem_clear();
+    // One button clears both; a failed clear says why, since 0 models while they stay hides it.
+    let (models, model_bytes) = cache::dem_clear()?;
     let files = answers + models;
     let bytes = answer_bytes + model_bytes;
     host.notify(&text::cache_cleared(lang, files, bytes as f64 / 1e6));

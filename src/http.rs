@@ -158,7 +158,7 @@ pub fn stream_body<T>(
         Ok(file) => Some(GzEncoder::new(file, Compression::default())),
         Err(_) => None,
     };
-    let tee = Tee { inner: response.into_reader(), copy: file, written: 0 };
+    let tee = Tee { inner: response.into_reader(), copy: file, written: 0, broken: false };
     let mut reader = std::io::BufReader::with_capacity(64 * 1024, tee);
     let value = match sink(&mut reader) {
         Ok(value) => value,
@@ -171,12 +171,17 @@ pub fn stream_body<T>(
     let bytes = counted.written;
     // A body that parsed keeps its bytes, gzipped, and the next run reads that file.
     if let Some(encoder) = counted.copy {
-        match encoder.finish() {
-            Ok(_) => {
-                let _ = std::fs::rename(&part, dir.join(cache::key(url)));
-            }
-            Err(_) => {
-                let _ = std::fs::remove_file(&part);
+        // A half-written cache entry would be read as a short document next time: drop it.
+        if counted.broken {
+            let _ = std::fs::remove_file(&part);
+        } else {
+            match encoder.finish() {
+                Ok(_) => {
+                    let _ = std::fs::rename(&part, dir.join(cache::key(url)));
+                }
+                Err(_) => {
+                    let _ = std::fs::remove_file(&part);
+                }
             }
         }
     }
@@ -188,6 +193,8 @@ struct Tee<R: Read> {
     inner: R,
     copy: Option<GzEncoder<std::fs::File>>,
     written: u64,
+    /// A write to the cache failed, so its bytes are incomplete and must not be kept.
+    broken: bool,
 }
 
 impl<R: Read> Read for Tee<R> {
@@ -196,7 +203,9 @@ impl<R: Read> Read for Tee<R> {
         if read > 0 {
             self.written += read as u64;
             if let Some(file) = self.copy.as_mut() {
-                let _ = file.write_all(&buffer[..read]);
+                if file.write_all(&buffer[..read]).is_err() {
+                    self.broken = true;
+                }
             }
         }
         Ok(read)

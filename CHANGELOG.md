@@ -36,6 +36,10 @@
 - **CSV lookups**: the address geocoder and the parcel checker send four requests at a time and
   keep the row order. Measured on 2026-12-10, six rows each: 0.6 s for UUG, 1.2 s for ULDK.
 - **Downloads**: a refused HTTP status is not retried (a 404 answers the same again).
+- **Register**: a repeated service id takes a suffix, so the nine services the panel silently
+  dropped are listed, and each address is reachable by its own id.
+- Clear cache says why when the stored answers or the models cannot be removed, and a cache file
+  written only in part is dropped instead of being read as a short document next time.
 - Smaller ones: the area box is folded while walking a shape, the register update moves its
   answer instead of copying it, a search with no text filter builds no lowercase name per entry,
   the boundary filter counts the rows it added instead of listing the map again, and a failed

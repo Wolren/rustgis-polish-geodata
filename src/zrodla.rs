@@ -72,8 +72,31 @@ pub fn all() -> &'static [Registered] {
             .ok()
             .and_then(|text| serde_json::from_str::<Vec<Registered>>(&text).ok())
             .filter(|entries: &Vec<Registered>| !entries.is_empty());
-        updated.unwrap_or_else(|| serde_json::from_str(RAW).unwrap_or_default())
+        let mut entries = updated.unwrap_or_else(|| serde_json::from_str(RAW).unwrap_or_default());
+        let ids = unique_ids(entries.iter().map(|entry| entry.id.clone()));
+        for (entry, id) in entries.iter_mut().zip(ids) {
+            entry.id = id;
+        }
+        entries
     })
+}
+
+/// Gives every id a value of its own: a repeated one takes `-2`, `-3`, in list order.
+///
+/// Two register records can share a slug, and a panel tree drops a repeated id silently.
+fn unique_ids(ids: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        let mut candidate = id.clone();
+        let mut number = 2;
+        while !seen.insert(candidate.clone()) {
+            candidate = format!("{id}-{number}");
+            number += 1;
+        }
+        out.push(candidate);
+    }
+    out
 }
 
 pub fn find(id: &str) -> Option<&'static Registered> {
@@ -584,6 +607,14 @@ mod tests {
             assert_eq!(entry.kind, "wms", "{command}: {}", entry.url);
             assert!(!entry.layer.is_empty(), "{command}: {}", entry.url);
         }
+    }
+
+    #[test]
+    fn a_repeated_register_id_gets_a_suffix() {
+        let ids = unique_ids(["a", "b", "a", "a"].map(str::to_string));
+        assert_eq!(ids, ["a", "b", "a-2", "a-3"]);
+        let natural = unique_ids(["a", "a", "a-2"].map(str::to_string));
+        assert_eq!(natural, ["a", "a-2", "a-2-2"], "a suffixed id stays unique");
     }
 
     #[test]

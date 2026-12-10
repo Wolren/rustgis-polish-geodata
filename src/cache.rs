@@ -282,8 +282,8 @@ pub fn clear() -> Result<(usize, u64), String> {
 }
 
 /// Removes the downloaded models; returns how many and how many bytes.
-pub fn dem_clear() -> (usize, u64) {
-    clear_in(&dem_dir()).unwrap_or((0, 0))
+pub fn dem_clear() -> Result<(usize, u64), String> {
+    clear_in(&dem_dir())
 }
 
 fn clear_in(dir: &std::path::Path) -> Result<(usize, u64), String> {
