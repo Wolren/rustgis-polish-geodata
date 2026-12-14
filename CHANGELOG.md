@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-14
+
+### Removed
+
+- The four IMGW services (measurement network, meteorological and hydrological observations,
+  natural hazard zones): imgw.isok.gov.pl answers HTTP 503 to every request. Rebuilding the
+  catalogue with `tools/services.py` brings them back when the host answers again.
 
 ### RustGIS 0.10.0
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-_Stan na 2026-12-10, wtyczka 0.3.1, RustGIS 0.10.0._
+_Stan na 2026-12-14, wtyczka 0.4.0, RustGIS 0.10.0._
 
 Cel: jedna wtyczka do RustGIS, która kondensuje polskie dane, dzieli je najpierw według instytucji,
 potem według tematu, i którą całą da się sterować przez MCP albo przez panel.
@@ -9,7 +9,7 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 
 ### Zakładka i zasada
 
-- 256 poleceń i 16 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
+- 252 polecenia i 16 narzędzi. Każde polecenie deklaruje argumenty w `params`, a `katalog` wypisuje
   usługi i zbiory dla agenta. Wtyczka wymaga RustGIS 0.10.0, bo używa wskazania miejsca na mapie,
   listy rozwijanej w panelu, okien parametrów poleceń, statystyk stref w układzie warstwy,
   zestawów rzeźby (`raster.reliefPreset`), atrybucji warstwy (`layer.credit`), dokładnego odczytu
@@ -23,7 +23,7 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 
 ### Usługi i dane
 
-- WMS (112 nakładek, w tym Wody Polskie i Cartomatic), WFS (268 zbiorów krajowych), WCS (8 pokryć
+- WMS (108 nakładek, w tym Wody Polskie i Cartomatic), WFS (268 zbiorów krajowych), WCS (8 pokryć
   GUGiK), WMTS (szablon GetTile albo adres capabilities) i dowolne WCS przez `dodaj-wcs`.
 - Rejestr EZiUDP: 3 296 usług (1 742 WMS, 1 554 WFS), wyszukiwanie `euziudp`, pobieranie
   `rejestr-pobierz`, polecenia powiatowe `bdot500` i `gesut` (panel, kod TERYT albo widok; WMS jako
@@ -48,8 +48,8 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 - Panel z drzewem 16 województw, 380 powiatów, 2 479 gmin; obszar z PRG, rysowanie, zaznaczenie,
   przycinanie do granicy. Formularze mają domyślne wartości.
 - Polecenie `dodaj-usluge` dodaje warstwę WMS albo typ WFS z adresu spoza katalogów, z formularzem
-  rodzaju, adresu, warstwy i nazwy; WFS bierze obiekty z widoku. To 256. polecenie, więc kolejne
-  wymaga zwolnienia miejsca.
+  rodzaju, adresu, warstwy i nazwy; WFS bierze obiekty z widoku. Po usunięciu usług IMGW
+  zwolniły się cztery miejsca w limicie poleceń.
 - LIDAR: aplikacja czyta LAS 1.0-1.4 i LAZ (także COPC) jako chmurę punktów w miejscu, widok po
   widoku; zmierzone 2026-11-16 na syntetycznym LAS: 6 obiektów. Skorowidze LIDAR 2010-2026 są na
   liście narzędzia skorowidzów (4 obiekty nad obszarem testowym). Brakuje masowego dodania katalogu
@@ -94,7 +94,7 @@ potem według tematu, i którą całą da się sterować przez MCP albo przez pa
 ### Wydanie
 
 - **macOS**: link wymaga SDK (Security, CoreFoundation); lokalnie brak. Ścieżka to runner macOS w CI.
-- **Tag 0.3.1**: wymaga zgody; publikuje paczkę i wpis w rejestrze.
+- **Tag 0.4.0**: wymaga zgody; publikuje paczkę i wpis w rejestrze.
 - **E2E w CI**: obecny e2e jest harnessem w `D:/Scratch/dsh`; warto przenieść do repo i uruchamiać
   na żywych usługach po harmonogramie.
 
