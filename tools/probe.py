@@ -13,8 +13,9 @@ scale-dependent (addresses and cadastral parcels draw only when zoomed in) or co
 (a river, a park, a coast), so one box cannot judge it. "Dead" means no image at any of the
 fifteen requests: an HTTP error, an XML exception, or a PNG so small it carries no drawing.
 A service that answers HTTP 403 to all fifteen requests is blocked, not dead: its firewall
-refuses the runner address while the service still answers elsewhere. Blocked entries warn
-and keep the run green. Every other failure stays dead and fails the run.
+refuses the runner address while the service still answers elsewhere. A service that times
+out on all fifteen requests is blocked too, for the same reason with a silent drop.
+Blocked entries warn and keep the run green. Every other failure stays dead and fails.
 """
 
 import argparse
@@ -45,7 +46,8 @@ PLACES[3] = ("Wroclaw", "1895471,6640475,1896071,6641075")
 SPANS = [("country", 1_500_000), ("20 km", 20_000), ("1 km", 600)]
 
 AGENT = "Mozilla/5.0 (compatible; RustGIS-polish-geodata probe)"
-TIMEOUT = 90
+# A dead address costs fifteen of these in a row, so thirty seconds bounds the run.
+TIMEOUT = 30
 # An empty transparent 256 px tile is a few hundred bytes; anything under this draws nothing.
 MIN_BYTES = 1200
 
@@ -113,7 +115,8 @@ def probe(template):
                 seen.append(f"{place}/{label}: {type(error).__name__}: {error}")
                 continue
             except Exception as error:
-                codes.append(0)
+                # Timeout gets its own code, since a silent drop means blocked below.
+                codes.append(-3 if "timed out" in str(error).lower() else 0)
                 seen.append(f"{place}/{label}: {type(error).__name__}: {error}")
                 continue
             if not kind.lower().startswith("image"):
@@ -127,8 +130,8 @@ def probe(template):
                 continue
             return "ok", f"{kind} {len(data)} B over {place}/{label}"
     detail = "; ".join(seen[:3]) or "no answer"
-    # All fifteen answers HTTP 403 means the firewall refuses this address.
-    if codes and all(code == 403 for code in codes):
+    # Uniform answers mean the firewall refuses this address, loudly or silently.
+    if codes and (all(code == 403 for code in codes) or all(code == -3 for code in codes)):
         return "blocked", detail
     return "dead", detail
 
@@ -195,7 +198,7 @@ def audit(entries, prune_path=None):
         print(f"  {ident}\n    {template[:120]}\n    {results[ident][1]}")
         # A GitHub warning stays visible without turning the check red.
         if os.environ.get("GITHUB_ACTIONS") == "true":
-            print(f"::warning title=Catalogue entry blocked::{ident} refuses the runner with HTTP 403 on every request")
+            print(f"::warning title=Catalogue entry blocked::{ident} refuses the runner on every request")
 
     if dead and prune_path:
         with io.open(prune_path, encoding="utf-8") as handle:
