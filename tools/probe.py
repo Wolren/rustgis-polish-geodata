@@ -12,6 +12,9 @@ Three boxes per place, widest first: the country, 20 km, and a 1.2 km square. A 
 scale-dependent (addresses and cadastral parcels draw only when zoomed in) or cover one region
 (a river, a park, a coast), so one box cannot judge it. "Dead" means no image at any of the
 fifteen requests: an HTTP error, an XML exception, or a PNG so small it carries no drawing.
+A service that answers HTTP 403 to all fifteen requests is blocked, not dead: its firewall
+refuses the runner address while the service still answers elsewhere. Blocked entries warn
+and keep the run green. Every other failure stays dead and fails the run.
 """
 
 import argparse
@@ -23,6 +26,7 @@ import re
 import ssl
 import sys
 import threading
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -97,24 +101,36 @@ def tile_url(template, box, half):
 
 
 def probe(template):
-    """(drawn?, detail): the first request that answers with a drawn tile decides."""
+    """(state, detail): the first drawn tile decides, else dead or blocked."""
     seen = []
+    codes = []
     for place, box in PLACES:
         for label, half in SPANS:
             try:
                 data, kind = fetch(tile_url(template, box, half))
+            except urllib.error.HTTPError as error:
+                codes.append(error.code)
+                seen.append(f"{place}/{label}: {type(error).__name__}: {error}")
+                continue
             except Exception as error:
+                codes.append(0)
                 seen.append(f"{place}/{label}: {type(error).__name__}: {error}")
                 continue
             if not kind.lower().startswith("image"):
+                codes.append(-1)
                 head = data[:60].decode("utf-8", "replace").replace("\n", " ")
                 seen.append(f"{place}/{label}: not an image ({kind}) {head[:50]}")
                 continue
             if len(data) < MIN_BYTES:
+                codes.append(-2)
                 seen.append(f"{place}/{label}: blank ({len(data)} B)")
                 continue
-            return True, f"{kind} {len(data)} B over {place}/{label}"
-    return False, "; ".join(seen[:3]) or "no answer"
+            return "ok", f"{kind} {len(data)} B over {place}/{label}"
+    detail = "; ".join(seen[:3]) or "no answer"
+    # All fifteen answers HTTP 403 means the firewall refuses this address.
+    if codes and all(code == 403 for code in codes):
+        return "blocked", detail
+    return "dead", detail
 
 
 def overlays():
@@ -156,10 +172,11 @@ def audit(entries, prune_path=None):
                 if not queue:
                     return
                 ident, template = queue.pop()
-            drawn, detail = probe(template)
+            state, detail = probe(template)
             with lock:
-                results[ident] = (drawn, detail)
-                print(f"  {'ok  ' if drawn else 'DEAD'} {ident[:52]:54} {detail[:64]}")
+                results[ident] = (state, detail)
+                mark = {"ok": "ok  ", "blocked": "BLOCKED", "dead": "DEAD"}[state]
+                print(f"  {mark} {ident[:52]:54} {detail[:64]}")
 
     threads = [threading.Thread(target=worker) for _ in range(6)]
     for thread in threads:
@@ -167,11 +184,18 @@ def audit(entries, prune_path=None):
     for thread in threads:
         thread.join()
 
-    dead = [ident for ident, _ in entries if not results[ident][0]]
-    print(f"\n{len(entries) - len(dead)}/{len(entries)} draw a tile; {len(dead)} dead")
+    dead = [ident for ident, _ in entries if results[ident][0] == "dead"]
+    blocked = [ident for ident, _ in entries if results[ident][0] == "blocked"]
+    print(f"\n{len(entries) - len(dead) - len(blocked)}/{len(entries)} draw a tile; {len(dead)} dead; {len(blocked)} blocked")
     for ident in dead:
         template = dict(entries)[ident]
         print(f"  {ident}\n    {template[:120]}\n    {results[ident][1]}")
+    for ident in blocked:
+        template = dict(entries)[ident]
+        print(f"  {ident}\n    {template[:120]}\n    {results[ident][1]}")
+        # A GitHub warning stays visible without turning the check red.
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning title=Catalogue entry blocked::{ident} refuses the runner with HTTP 403 on every request")
 
     if dead and prune_path:
         with io.open(prune_path, encoding="utf-8") as handle:
