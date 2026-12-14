@@ -1028,20 +1028,6 @@
       "params": "{\"service\": \"Obręby - modernizacja\"}"
     },
     {
-      "id": "usluga-obserwacje-hydrologiczne-imgw",
-      "label": "Hydrologia IMGW",
-      "icon": "basemap",
-      "help": "Hydrologia IMGW · Instytut Meteorologii i Gospodarki Wodnej",
-      "params": "{\"service\": \"Obserwacje i pomiary hydrologiczne\"}"
-    },
-    {
-      "id": "usluga-obserwacje-meteorologiczne-imgw",
-      "label": "Meteorologia IMGW",
-      "icon": "basemap",
-      "help": "Meteorologia IMGW · Instytut Meteorologii i Gospodarki Wodnej",
-      "params": "{\"service\": \"Obserwacje i pomiary meteorologiczne\"}"
-    },
-    {
       "id": "usluga-obszary-prognostyczne-i-perspektywiczne",
       "label": "Obszary prognostyczne",
       "icon": "basemap",
@@ -1308,13 +1294,6 @@
       "params": "{\"service\": \"Sieć drogowa z bazy projektu OpenStreetMap\"}"
     },
     {
-      "id": "usluga-siec-pomiarowa-imgw",
-      "label": "Sieć IMGW",
-      "icon": "basemap",
-      "help": "Sieć IMGW · Instytut Meteorologii i Gospodarki Wodnej",
-      "params": "{\"service\": \"System Zarządzania Siecią (sieć pomiarowo-obserwacyjna IMGW)\"}"
-    },
-    {
       "id": "usluga-skorowidz-map-baza-danych-obiektow-topograficznych-bdot",
       "label": "Skorowidz: BDOT",
       "icon": "basemap",
@@ -1390,13 +1369,6 @@
       "icon": "basemap",
       "help": "BDOT: statystyki wód · GUGiK",
       "params": "{\"service\": \"statystyki sieci wodnej w BDOT10k\"}"
-    },
-    {
-      "id": "usluga-strefy-zagrozenia-naturalnego-zjawiska-meteorologiczne-w",
-      "label": "IMGW-PIB · Strefy zagrożenia meteo",
-      "icon": "basemap",
-      "help": "IMGW-PIB · Strefy zagrożenia meteo · Instytut Meteorologii i Gospodarki Wodnej",
-      "params": "{\"service\": \"Strefy zagrożenia naturalnego (zjawiska meteorologiczne) w Polsce\"}"
     },
     {
       "id": "usluga-szczegolowa-mapa-geologiczna-pigsmg",
@@ -3456,14 +3428,10 @@
               "usluga-infrastruktura-kolejowa",
               "usluga-jednostki-statystyczne-brec-2017",
               "usluga-mapa-zagrozenia-powodziowego",
-              "usluga-obserwacje-hydrologiczne-imgw",
-              "usluga-obserwacje-meteorologiczne-imgw",
               "usluga-obwody-spisowe-gus",
               "usluga-pomniki-historii-inspire",
               "usluga-rejestr-zabytkow-archeologicznych-inspire",
               "usluga-rejestr-zabytkow-nieruchomych-inspire",
-              "usluga-siec-pomiarowa-imgw",
-              "usluga-strefy-zagrozenia-naturalnego-zjawiska-meteorologiczne-w",
               "usluga-usluga-przegladania-wms-danych-banku-danych-o-lasach",
               "usluga-usluga-przegladania-wms-danych-banku-danych-o-lasach-wg-k",
               "usluga-zagrozenie-pozarowe-w-lasach",

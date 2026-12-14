@@ -910,18 +910,6 @@
     "institutionMenu": "gugik-mapy"
   },
   {
-    "id": "strefy-zagrozenia-naturalnego-zjawiska-meteorologiczne-w-pol",
-    "name": "Strefy zagrożenia naturalnego (zjawiska meteorologiczne) w Polsce",
-    "source": "Instytut Meteorologii i Gospodarki Wodnej",
-    "url": "https://imgw.isok.gov.pl/wss/INSPIRE/INSPIRE_NZ_METEO_WMS?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=NZ.extremelyHighPrecipitationTotals_12h,NZ.extremelyHighPrecipitationTotals_24h,NZ.extremelyHighPrecipitationTotals_48h,NZ.extremelyHighTemperature_12h,NZ.extremelyHighTemperature_24h,NZ.extremelyHighTemperature_48h,NZ.extremelyLowTemperature_12h,NZ.extremelyLowTemperature_24h,NZ.extremelyLowTemperature_48h,NZ.fog_12h,NZ.fog_24h,NZ.fog_48h,NZ.glaze_12h,NZ.glaze_24h,NZ.glaze_48h,NZ.intensiveSnowfalls_12h,NZ.intensiveSnowfalls_24h,NZ.intensiveSnowfalls_48h,NZ.maxTemperatureOver25Or30_12h,NZ.maxTemperatureOver25Or30_24h,NZ.maxTemperatureOver25Or30_48h,NZ.maxTemperatureUnder0_12h,NZ.maxTemperatureUnder0_24h,NZ.maxTemperatureUnder0_48h,NZ.minTemperatureUnder0_12h,NZ.minTemperatureUnder0_24h,NZ.minTemperatureUnder0_48h,NZ.minTemperatureUnder_15Or_30_12h,NZ.minTemperatureUnder_15Or_30_24h,NZ.minTemperatureUnder_15Or_30_48h,NZ.precipitationTotalsOver30Or50_12h,NZ.precipitationTotalsOver30Or50_24h,NZ.precipitationTotalsOver30Or50_48h,NZ.rime_12h,NZ.rime_24h,NZ.rime_48h,NZ.thunderstormsOrThunderstormsWithHail_12h,NZ.thunderstormsOrThunderstormsWithHail_24h,NZ.thunderstormsOrThunderstormsWithHail_48h,NZ.wind_12h&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH={width}&HEIGHT={height}&FORMAT=image/png&TRANSPARENT=TRUE",
-    "layer": "NZ.extremelyHighPrecipitationTotals_12h,NZ.extremelyHighPrecipitationTotals_24h,NZ.extremelyHighPrecipitationTotals_48h,NZ.extremelyHighTemperature_12h,NZ.extremelyHighTemperature_24h,NZ.extremelyHighTemperature_48h,NZ.extremelyLowTemperature_12h,NZ.extremelyLowTemperature_24h,NZ.extremelyLowTemperature_48h,NZ.fog_12h,NZ.fog_24h,NZ.fog_48h,NZ.glaze_12h,NZ.glaze_24h,NZ.glaze_48h,NZ.intensiveSnowfalls_12h,NZ.intensiveSnowfalls_24h,NZ.intensiveSnowfalls_48h,NZ.maxTemperatureOver25Or30_12h,NZ.maxTemperatureOver25Or30_24h,NZ.maxTemperatureOver25Or30_48h,NZ.maxTemperatureUnder0_12h,NZ.maxTemperatureUnder0_24h,NZ.maxTemperatureUnder0_48h,NZ.minTemperatureUnder0_12h,NZ.minTemperatureUnder0_24h,NZ.minTemperatureUnder0_48h,NZ.minTemperatureUnder_15Or_30_12h,NZ.minTemperatureUnder_15Or_30_24h,NZ.minTemperatureUnder_15Or_30_48h,NZ.precipitationTotalsOver30Or50_12h,NZ.precipitationTotalsOver30Or50_24h,NZ.precipitationTotalsOver30Or50_48h,NZ.rime_12h,NZ.rime_24h,NZ.rime_48h,NZ.thunderstormsOrThunderstormsWithHail_12h,NZ.thunderstormsOrThunderstormsWithHail_24h,NZ.thunderstormsOrThunderstormsWithHail_48h,NZ.wind_12h",
-    "zoom": 18,
-    "cmd": "usluga-strefy-zagrozenia-naturalnego-zjawiska-meteorologiczne-w",
-    "label": "IMGW-PIB · Strefy zagrożenia meteo",
-    "institution": "imgw",
-    "institutionMenu": "other"
-  },
-  {
     "id": "szczegolowa-mapa-geologiczna-pigsmg",
     "name": "Szczegółowa mapa geologiczna pigSMG",
     "source": "Państwowy Instytut Geologiczny (PIG)",
@@ -1266,42 +1254,6 @@
     "label": "Übersichtskarte von Mitteleuropa 1:300 000",
     "cmd": "usluga-ubersichtskarte-von-mitteleuropa-1-300-000",
     "institution": "cartomatic"
-  },
-  {
-    "id": "obserwacje-hydrologiczne-imgw",
-    "name": "Obserwacje i pomiary hydrologiczne",
-    "source": "Instytut Meteorologii i Gospodarki Wodnej",
-    "url": "https://imgw.isok.gov.pl/wss/INSPIRE/INSPIRE_OM_HYDRO_WMS?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=EF.PointTimeSeriesObservation&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH={width}&HEIGHT={height}&FORMAT=image/png&TRANSPARENT=TRUE",
-    "layer": "EF.PointTimeSeriesObservation",
-    "zoom": 18,
-    "cmd": "usluga-obserwacje-hydrologiczne-imgw",
-    "label": "Hydrologia IMGW",
-    "institution": "imgw",
-    "institutionMenu": "other"
-  },
-  {
-    "id": "obserwacje-meteorologiczne-imgw",
-    "name": "Obserwacje i pomiary meteorologiczne",
-    "source": "Instytut Meteorologii i Gospodarki Wodnej",
-    "url": "https://imgw.isok.gov.pl/wss/INSPIRE/INSPIRE_OM_METEO_WMS?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=AC-MF.PointTimeSeriesObservation&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH={width}&HEIGHT={height}&FORMAT=image/png&TRANSPARENT=TRUE",
-    "layer": "AC-MF.PointTimeSeriesObservation",
-    "zoom": 18,
-    "cmd": "usluga-obserwacje-meteorologiczne-imgw",
-    "label": "Meteorologia IMGW",
-    "institution": "imgw",
-    "institutionMenu": "other"
-  },
-  {
-    "id": "siec-pomiarowa-imgw",
-    "name": "System Zarządzania Siecią (sieć pomiarowo-obserwacyjna IMGW)",
-    "source": "Instytut Meteorologii i Gospodarki Wodnej",
-    "url": "https://imgw.isok.gov.pl/wss/INSPIRE/INSPIRE_EF_SZS_WMS?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=EF.EnvironmentalMonitoringFacilities&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH={width}&HEIGHT={height}&FORMAT=image/png&TRANSPARENT=TRUE",
-    "layer": "EF.EnvironmentalMonitoringFacilities",
-    "zoom": 18,
-    "cmd": "usluga-siec-pomiarowa-imgw",
-    "label": "Sieć IMGW",
-    "institution": "imgw",
-    "institutionMenu": "other"
   },
   {
     "id": "obwody-spisowe-gus",
